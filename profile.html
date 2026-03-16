@@ -1,0 +1,385 @@
+{% extends "base.html" %}
+{% block title %}My Profile — Prep-Predict{% endblock %}
+
+{% block extra_css %}
+<style>
+.profile-layout { display: grid; grid-template-columns: 340px 1fr; gap: 24px; padding: 40px 0; }
+.profile-hero-card { padding: 32px; text-align: center; }
+.profile-big-avatar {
+  width: 90px; height: 90px; border-radius: 50%;
+  background: var(--grad-accent); margin: 0 auto 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.5rem; box-shadow: 0 0 0 4px rgba(99,102,241,0.2), var(--shadow-accent);
+  animation: animate-pulse-glow 2s ease-in-out infinite;
+}
+.profile-hero-name { font-size: 1.4rem; font-weight: 800; margin-bottom: 4px; }
+.profile-hero-sub { color: var(--text-secondary); font-size: 0.875rem; }
+.profile-rank-card {
+  margin-top: 20px; padding: 18px;
+  background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.08));
+  border: 1px solid rgba(99,102,241,0.2); border-radius: var(--radius-md);
+}
+.profile-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; }
+
+.profile-right { display: flex; flex-direction: column; gap: 24px; }
+.section-card { padding: 24px; }
+.section-card-title { font-size:1rem; font-weight:700; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; }
+
+.skill-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.skill-item { }
+.skill-header { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.8125rem; font-weight: 500; }
+.skill-level { font-size: 0.75rem; color: var(--text-muted); }
+
+.roadmap-steps { }
+.roadmap-step {
+  display: flex; gap: 14px; align-items: flex-start;
+  padding: 14px 0; border-bottom: 1px solid var(--border);
+}
+.roadmap-step:last-child { border-bottom: none; }
+.step-status {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 14px;
+}
+.step-status.done { background: rgba(16,185,129,0.15); color: var(--emerald); border: 1.5px solid rgba(16,185,129,0.3); }
+.step-status.current { background: rgba(99,102,241,0.15); color: var(--accent); border: 1.5px solid rgba(99,102,241,0.3); animation: pulse 2s infinite; }
+.step-status.upcoming { background: var(--bg-card); color: var(--text-muted); border: 1.5px solid var(--border); }
+.step-body { flex: 1; }
+.step-title { font-weight: 600; font-size: 0.9375rem; }
+.step-desc { font-size: 0.8125rem; color: var(--text-secondary); margin-top: 3px; }
+
+.achievement-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.achievement {
+  padding: 16px; text-align: center; border-radius: var(--radius-md);
+  background: var(--bg-card); border: 1px solid var(--border);
+  transition: all var(--t-med);
+}
+.achievement:hover { border-color: var(--border-accent); transform: translateY(-2px); }
+.achievement.locked { opacity: 0.4; filter: grayscale(1); }
+.achievement-icon { font-size: 2rem; margin-bottom: 8px; }
+.achievement-name { font-size: 0.75rem; font-weight: 600; }
+
+.overall-progress {
+  padding: 24px;
+  background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(139,92,246,0.05));
+  border: 1px solid rgba(99,102,241,0.15); border-radius: var(--radius-lg);
+  margin-bottom: 24px;
+}
+.progress-ring-wrap { display: flex; align-items: center; gap: 32px; }
+.ring-info { flex: 1; }
+.ring-stat { margin-bottom: 12px; }
+.ring-stat-label { font-size: 0.8125rem; color: var(--text-secondary); margin-bottom: 5px; }
+
+@media (max-width: 1100px) { .profile-layout { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .achievement-grid { grid-template-columns: repeat(2,1fr); } .skill-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div style="padding: 40px 0 0">
+    <div class="section-eyebrow">Student Hub</div>
+    <h2>My <span class="text-gradient">Learning Profile</span></h2>
+    <p style="color:var(--text-secondary);margin-top:8px">Track your progress, saved colleges, and career readiness</p>
+  </div>
+
+  <div class="profile-layout">
+
+    <!-- Left Column -->
+    <div>
+      <div class="glass-card profile-hero-card no-hover animate-scale-in">
+        <div class="profile-big-avatar" id="profile-avatar-big">👤</div>
+        <div class="profile-hero-name" id="phero-name">Student</div>
+        <div class="profile-hero-sub" id="phero-sub">KCET 2024 Aspirant</div>
+
+        <div class="profile-rank-card" id="rank-card-section">
+          <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">KCET Rank</div>
+          <div style="font-size:2rem;font-weight:800;background:var(--grad-accent);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent" id="phero-rank">Not Set</div>
+          <div style="font-size:0.8125rem;color:var(--text-secondary)" id="phero-cat">—</div>
+        </div>
+
+        <div class="profile-actions">
+          <a href="/predictor" class="btn btn-primary" style="justify-content:center">🎯 Run New Prediction</a>
+          <a href="/career" class="btn btn-secondary" style="justify-content:center">🚀 Update Roadmap</a>
+          <a href="/advisor" class="btn btn-ghost" style="justify-content:center">🤖 Chat with Advisor</a>
+        </div>
+
+        <!-- Badges -->
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+          <div style="font-size:0.75rem;color:var(--text-muted);text-align:center;margin-bottom:10px">YOUR BADGES</div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap" id="user-badges"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="profile-right">
+
+      <!-- Overall Progress -->
+      <div class="overall-progress animate-fade-up">
+        <h3 style="margin-bottom:16px">📊 Admission Readiness Overview</h3>
+        <div class="progress-ring-wrap">
+          <div id="prob-meter-large"></div>
+          <div class="ring-info">
+            <div class="ring-stat">
+              <div class="ring-stat-label">Best Eligible College</div>
+              <div style="font-weight:700" id="best-college">—</div>
+            </div>
+            <div class="ring-stat">
+              <div class="ring-stat-label">Branch Demand Score</div>
+              <div class="progress-bar"><div class="progress-fill" id="demand-fill" style="width:0%"></div></div>
+            </div>
+            <div class="ring-stat">
+              <div class="ring-stat-label">Placement Outlook</div>
+              <div class="progress-bar"><div class="progress-fill" id="placement-fill" style="width:0%;background:var(--grad-emerald)"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Roadmap Progress -->
+      <div class="glass-card section-card no-hover animate-fade-up delay-1">
+        <div class="section-card-title">
+          <span>🗺️ Career Roadmap Progress</span>
+          <a href="/career" class="btn btn-ghost btn-sm">View Full →</a>
+        </div>
+        <div class="roadmap-steps">
+          <div class="roadmap-step">
+            <div class="step-status done">✓</div>
+            <div class="step-body">
+              <div class="step-title">Setup Profile & Enter Rank</div>
+              <div class="step-desc">Complete your student profile with KCET rank and category</div>
+            </div>
+          </div>
+          <div class="roadmap-step">
+            <div class="step-status current" id="step2-status">2</div>
+            <div class="step-body">
+              <div class="step-title">Run Admission Prediction</div>
+              <div class="step-desc">Use the ML predictor to see your college options and probabilities</div>
+            </div>
+          </div>
+          <div class="roadmap-step">
+            <div class="step-status upcoming" id="step3-status">3</div>
+            <div class="step-body">
+              <div class="step-title">Generate Career Roadmap</div>
+              <div class="step-desc">Get your AI-powered 4-year learning and career plan</div>
+            </div>
+          </div>
+          <div class="roadmap-step">
+            <div class="step-status upcoming" id="step4-status">4</div>
+            <div class="step-body">
+              <div class="step-title">Save Target Colleges</div>
+              <div class="step-desc">Bookmark your top picks to compare and track</div>
+            </div>
+          </div>
+          <div class="roadmap-step">
+            <div class="step-status upcoming" id="step5-status">5</div>
+            <div class="step-body">
+              <div class="step-title">Chat with AI Advisor</div>
+              <div class="step-desc">Get personalized guidance for branch choice and career planning</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Skill Tracker -->
+      <div class="glass-card section-card no-hover animate-fade-up delay-2">
+        <div class="section-card-title">
+          <span>⚡ Skill Development Tracker</span>
+          <a href="/career" class="btn btn-ghost btn-sm">Full Plan →</a>
+        </div>
+        <p style="font-size:0.8125rem;color:var(--text-secondary);margin-bottom:16px">Track progress in key skills for your career path. Update manually as you learn.</p>
+        <div class="skill-grid" id="skill-grid"></div>
+        <button class="btn btn-secondary btn-sm" onclick="addSkill()" style="margin-top:14px">+ Add Skill</button>
+      </div>
+
+      <!-- Achievements -->
+      <div class="glass-card section-card no-hover animate-fade-up delay-3">
+        <div class="section-card-title">
+          <span>🏆 Achievements</span>
+          <span style="font-size:0.8125rem;color:var(--text-muted)" id="achievement-count">0/8 unlocked</span>
+        </div>
+        <div class="achievement-grid" id="achievements-grid"></div>
+      </div>
+
+      <!-- Saved Colleges Summary -->
+      <div class="glass-card section-card no-hover animate-fade-up delay-1">
+        <div class="section-card-title">
+          <span>🔖 Saved Colleges (<span id="saved-count-profile">0</span>)</span>
+          <a href="/explorer" class="btn btn-ghost btn-sm">Explore More →</a>
+        </div>
+        <div id="profile-saved-list"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ACHIEVEMENTS = [
+  { id: 'first_visit', icon: '🌟', name: 'Explorer', desc: 'First visit', check: () => true },
+  { id: 'rank_set', icon: '🎯', name: 'Ranked', desc: 'Set KCET rank', check: () => !!PP.user.rank },
+  { id: 'prediction_done', icon: '🔮', name: 'Predictor', desc: 'Run a prediction', check: () => parseInt(localStorage.getItem('pp-pred-count')||0) > 0 },
+  { id: 'college_saved', icon: '💾', name: 'Saver', desc: 'Save a college', check: () => PP.savedColleges.length > 0 },
+  { id: 'five_saved', icon: '📚', name: 'Scholar', desc: 'Save 5 colleges', check: () => PP.savedColleges.length >= 5 },
+  { id: 'chat_used', icon: '🤖', name: 'Advisor Fan', desc: 'Chat with AI', check: () => PP.chatHistory.length > 0 },
+  { id: 'profile_complete', icon: '✅', name: 'Complete', desc: 'Full profile', check: () => !!(PP.user.rank && PP.user.name) },
+  { id: 'analyst', icon: '📊', name: 'Analyst', desc: 'View analytics', check: () => localStorage.getItem('pp-analytics-visited') === '1' },
+];
+
+const DEFAULT_SKILLS = [
+  { name: 'Data Structures', progress: 30 },
+  { name: 'Python/Java', progress: 45 },
+  { name: 'Mathematics', progress: 60 },
+  { name: 'Problem Solving', progress: 35 },
+  { name: 'Communication', progress: 55 },
+  { name: 'Project Building', progress: 20 },
+];
+
+function initProfile() {
+  const u = PP.user;
+  const saved = PP.savedColleges;
+
+  // Hero section
+  if (u.name) document.getElementById('phero-name').textContent = u.name;
+  if (u.rank) {
+    document.getElementById('phero-rank').textContent = u.rank.toLocaleString();
+    document.getElementById('phero-cat').textContent = (u.category || 'GM') + ' Category';
+  }
+  document.getElementById('phero-sub').textContent = u.rank ? `KCET Rank ${u.rank.toLocaleString()}` : 'KCET 2024 Aspirant';
+
+  // Badges from saved colleges
+  const badges = [];
+  if (u.rank) badges.push('<span class="badge badge-accent">🎯 Ranked</span>');
+  if (saved.length > 0) badges.push('<span class="badge badge-emerald">💾 Saver</span>');
+  if (saved.length >= 3) badges.push('<span class="badge badge-amber">📚 Researcher</span>');
+  document.getElementById('user-badges').innerHTML = badges.join('') || '<span style="font-size:0.8rem;color:var(--text-muted)">Complete steps to earn badges</span>';
+
+  // Roadmap steps update
+  if (u.rank) {
+    document.getElementById('step2-status').className = 'step-status done';
+    document.getElementById('step2-status').textContent = '✓';
+    document.getElementById('step3-status').className = 'step-status current';
+  }
+  if (saved.length > 0) {
+    document.getElementById('step4-status').className = 'step-status done';
+    document.getElementById('step4-status').textContent = '✓';
+  }
+  if (PP.chatHistory.length > 0) {
+    document.getElementById('step5-status').className = 'step-status done';
+    document.getElementById('step5-status').textContent = '✓';
+  }
+
+  // Skills
+  const skills = JSON.parse(localStorage.getItem('pp-skills') || JSON.stringify(DEFAULT_SKILLS));
+  renderSkills(skills);
+
+  // Achievements
+  renderAchievements();
+
+  // Saved summary
+  document.getElementById('saved-count-profile').textContent = saved.length;
+  renderProfileSaved();
+
+  // Overview meter
+  if (u.rank) {
+    loadOverview(u.rank, u.category || 'GM');
+  } else {
+    document.getElementById('prob-meter-large').innerHTML = `
+      <div style="text-align:center;padding:20px">
+        <div style="font-size:0.875rem;color:var(--text-muted)">Set rank to see readiness score</div>
+      </div>`;
+  }
+
+  // Mark analytics visit
+  if (document.referrer.includes('/analytics')) localStorage.setItem('pp-analytics-visited','1');
+}
+
+async function loadOverview(rank, category) {
+  try {
+    const res = await api('/api/predict', 'POST', { rank, category, branch:'', location:'' });
+    if (res.success && res.colleges.length) {
+      const best = res.colleges[0];
+      const topProb = Math.max(...res.colleges.map(c => c.probability));
+      createProbMeter(document.getElementById('prob-meter-large'), topProb);
+      document.getElementById('best-college').textContent = `${best.college} — ${best.branch}`;
+      document.getElementById('demand-fill').style.width = '82%';
+      document.getElementById('placement-fill').style.width = `${best.placement_percent}%`;
+    }
+  } catch(e){}
+}
+
+function renderSkills(skills) {
+  document.getElementById('skill-grid').innerHTML = skills.map((s, i) => `
+    <div class="skill-item">
+      <div class="skill-header">
+        <span>${s.name}</span>
+        <span class="skill-level">${s.progress}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${s.progress}%;animation-delay:${i*0.1}s"></div>
+      </div>
+      <div style="display:flex;gap:4px;margin-top:6px">
+        <button class="btn btn-sm" style="padding:2px 8px;font-size:0.7rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-secondary)" onclick="updateSkill(${i}, -10)">−</button>
+        <button class="btn btn-sm" style="padding:2px 8px;font-size:0.7rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-secondary)" onclick="updateSkill(${i}, +10)">+</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateSkill(idx, delta) {
+  const skills = JSON.parse(localStorage.getItem('pp-skills') || JSON.stringify(DEFAULT_SKILLS));
+  skills[idx].progress = Math.max(0, Math.min(100, skills[idx].progress + delta));
+  localStorage.setItem('pp-skills', JSON.stringify(skills));
+  renderSkills(skills);
+}
+
+function addSkill() {
+  const name = prompt('Skill name:');
+  if (!name) return;
+  const skills = JSON.parse(localStorage.getItem('pp-skills') || JSON.stringify(DEFAULT_SKILLS));
+  skills.push({ name, progress: 0 });
+  localStorage.setItem('pp-skills', JSON.stringify(skills));
+  renderSkills(skills);
+}
+
+function renderAchievements() {
+  const unlocked = ACHIEVEMENTS.filter(a => a.check()).length;
+  document.getElementById('achievement-count').textContent = `${unlocked}/${ACHIEVEMENTS.length} unlocked`;
+  document.getElementById('achievements-grid').innerHTML = ACHIEVEMENTS.map(a => {
+    const isUnlocked = a.check();
+    return `
+      <div class="achievement ${isUnlocked ? '' : 'locked'}" title="${a.desc}">
+        <div class="achievement-icon">${a.icon}</div>
+        <div class="achievement-name">${a.name}</div>
+        ${isUnlocked ? '<div style="font-size:0.6rem;color:var(--emerald);margin-top:4px">UNLOCKED</div>' : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderProfileSaved() {
+  const saved = PP.savedColleges;
+  const container = document.getElementById('profile-saved-list');
+  if (!saved.length) {
+    container.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:0.875rem"><a href="/predictor" style="color:var(--accent)">Run a prediction</a> to save colleges</div>';
+    return;
+  }
+  container.innerHTML = saved.map((c, i) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-weight:600;font-size:0.9375rem">${c.college}</div>
+        <div style="font-size:0.8125rem;color:var(--text-secondary)">${c.branch} · ${c.location}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="badge ${(c.probability||0) >= 70 ? 'badge-emerald' : (c.probability||0) >= 40 ? 'badge-amber' : 'badge-rose'}">${c.probability||'?'}%</span>
+        <span class="badge tier-${c.tier}">${c.tier||'tier3'}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+initProfile();
+</script>
+{% endblock %}

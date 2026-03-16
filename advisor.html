@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}AI Advisor — Prep-Predict{% endblock %}
+
+{% block extra_css %}
+<style>
+.advisor-layout { display: grid; grid-template-columns: 300px 1fr; gap: 0; height: calc(100vh - var(--nav-h)); }
+.advisor-sidebar { background: var(--bg-secondary); border-right: 1px solid var(--border); padding: 24px 16px; overflow-y: auto; }
+.advisor-sidebar h3 { font-size: 0.9375rem; margin-bottom: 16px; }
+.quick-prompt {
+  display: block; width: 100%;
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-secondary); font-size: 0.8125rem; font-family: 'Sora',sans-serif;
+  cursor: pointer; text-align: left; margin-bottom: 8px;
+  transition: all var(--t-fast);
+}
+.quick-prompt:hover { background: var(--bg-card-hover); border-color: var(--border-accent); color: var(--accent); }
+.chat-area { display: flex; flex-direction: column; height: 100%; }
+.chat-messages { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.chat-input-bar { padding: 16px 24px; border-top: 1px solid var(--border); background: var(--bg-secondary); display: flex; gap: 10px; align-items: flex-end; }
+.chat-input {
+  flex: 1; background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 12px 16px;
+  font-family: 'Sora',sans-serif; font-size: 0.9375rem; color: var(--text-primary);
+  resize: none; outline: none; min-height: 48px; max-height: 120px;
+  transition: all var(--t-fast);
+}
+.chat-input:focus { border-color: var(--accent); background: rgba(99,102,241,0.08); }
+.chat-welcome { text-align: center; padding: 40px 24px; }
+.chat-welcome-icon { font-size: 3.5rem; margin-bottom: 16px; }
+.typing-indicator { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); border-bottom-left-radius: 4px; width: fit-content; }
+.typing-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: typingBounce 1s ease-in-out infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typingBounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+.msg-time { font-size: 0.6875rem; color: var(--text-muted); margin-top: 4px; }
+.msg-row { display: flex; flex-direction: column; }
+.msg-row.user { align-items: flex-end; }
+.msg-row.assistant { align-items: flex-start; }
+.advisor-info { padding: 16px; background: rgba(99,102,241,0.06); border: 1px solid rgba(99,102,241,0.15); border-radius: var(--radius-md); margin-bottom: 20px; font-size: 0.8125rem; color: var(--text-secondary); }
+@media (max-width: 768px) { .advisor-layout { grid-template-columns: 1fr; } .advisor-sidebar { display: none; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="advisor-layout">
+  <!-- Sidebar -->
+  <div class="advisor-sidebar">
+    <div class="advisor-info">
+      <div style="font-weight:600;color:var(--accent);margin-bottom:6px">🤖 AI Advisor v2.0</div>
+      Powered by Prep-Predict's intelligence engine — trained on KCET data & career insights
+    </div>
+
+    <h3>💬 Quick Prompts</h3>
+    <button class="quick-prompt" onclick="sendQuickPrompt(this.textContent)">What colleges can I get with rank 3000?</button>
+    <button class="quick-prompt" onclick="sendQuickPrompt(this.textContent)">Is CSE better than ECE for jobs?</button>
+    <button class="quick-prompt" onclick="sendQuickPrompt(this.textContent)">How do I prepare for placements?</button>
+    <button class="quick-prompt" onclick="sendQuickPrompt(this.textContent)">Which branch has best salary in 5 years?</button>
+    <button class="quick-prompt" onclick="sendQuickPrompt(this.textContent)">RVCE vs BMS — which is better?</button>
+    <button class="quick-prompt" onclick="sendQuickPrompt(this.textContent)">What skills should I learn for software jobs?</button>
+    <button class="quick-prompt" onclick="sendQuickPrompt(this.textContent)">How to crack campus placements at Infosys?</button>
+    <button class="quick-prompt" onclick="sendQuickPrompt(this.textContent)">Is Mechanical Engineering worth it in 2024?</button>
+
+    <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border)">
+      <h3>📚 Resources</h3>
+      <a href="/predictor" class="quick-prompt" style="text-decoration:none">🎯 Run Prediction</a>
+      <a href="/career" class="quick-prompt" style="text-decoration:none">🚀 Career Roadmap</a>
+      <a href="/analytics" class="quick-prompt" style="text-decoration:none">📊 View Analytics</a>
+    </div>
+  </div>
+
+  <!-- Chat Area -->
+  <div class="chat-area">
+    <div class="chat-messages" id="chat-messages">
+      <!-- Welcome -->
+      <div class="chat-welcome">
+        <div class="chat-welcome-icon">🎓</div>
+        <h3>Your AI College Advisor</h3>
+        <p style="color:var(--text-secondary);margin-top:8px;max-width:400px;margin-left:auto;margin-right:auto">
+          I'm here to help you navigate KCET admissions, choose the right branch, and plan your career. Ask me anything!
+        </p>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+          <span class="badge badge-accent">College Selection</span>
+          <span class="badge badge-emerald">Career Advice</span>
+          <span class="badge badge-amber">Skill Planning</span>
+          <span class="badge badge-rose">Placement Tips</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-bar">
+      <textarea
+        class="chat-input" id="chat-input"
+        placeholder="Ask about colleges, careers, skills, or KCET strategy..."
+        rows="1"
+        onkeydown="handleChatKey(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button class="btn btn-primary" onclick="sendMessage()" id="send-btn" style="padding:12px 20px;height:48px">
+        Send ↗
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const chatMessages = document.getElementById('chat-messages');
+let isTyping = false;
+
+function addMessage(content, role) {
+  const welcome = chatMessages.querySelector('.chat-welcome');
+  if (welcome) welcome.remove();
+
+  const time = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+
+  // Format markdown-like content
+  const formatted = content
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>')
+    .replace(/•/g, '&bull;');
+
+  row.innerHTML = `
+    <div class="chat-bubble ${role}">${formatted}</div>
+    <div class="msg-time">${time}</div>
+  `;
+  chatMessages.appendChild(row);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'msg-row assistant';
+  div.id = 'typing-indicator';
+  div.innerHTML = `
+    <div class="typing-indicator">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div>
+  `;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const message = input.value.trim();
+  if (!message || isTyping) return;
+
+  addMessage(message, 'user');
+  input.value = '';
+  autoResize(input);
+
+  isTyping = true;
+  showTyping();
+
+  try {
+    const res = await api('/api/chat', 'POST', {
+      message,
+      history: PP.chatHistory.slice(-10),
+      context: { rank: PP.user.rank, category: PP.user.category }
+    });
+
+    removeTyping();
+    if (res.success) {
+      const response = res.response;
+      PP.chatHistory.push({ role: 'user', content: message });
+      PP.chatHistory.push({ role: 'assistant', content: response });
+      addMessage(response, 'assistant');
+    }
+  } catch (err) {
+    removeTyping();
+    addMessage("Sorry, I encountered an error. Please try again.", 'assistant');
+  }
+  isTyping = false;
+}
+
+function sendQuickPrompt(text) {
+  document.getElementById('chat-input').value = text;
+  sendMessage();
+}
+
+function handleChatKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+</script>
+{% endblock %}

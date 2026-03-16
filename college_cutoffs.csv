@@ -1,0 +1,35 @@
+College,Branch,Location,Cutoff_GM,Cutoff_OBC,Cutoff_SC,Placement_%,Avg_Package,Tier
+RV College of Engineering,Computer Science,Bangalore,1200,1800,5000,98,12.5,tier1
+RV College of Engineering,Electronics,Bangalore,2500,3500,8000,92,9.0,tier1
+RV College of Engineering,Mechanical,Bangalore,4500,6500,14000,80,7.0,tier1
+BMS College of Engineering,Computer Science,Bangalore,1800,2800,6500,95,11.0,tier1
+BMS College of Engineering,Electronics,Bangalore,3200,4800,10000,88,8.5,tier1
+BMS College of Engineering,Information Science,Bangalore,2200,3200,7500,93,10.0,tier1
+MSRIT,Computer Science,Bangalore,2200,3200,7000,93,10.5,tier1
+MSRIT,Information Science,Bangalore,3000,4500,9000,89,9.5,tier1
+MSRIT,Electronics,Bangalore,3800,5500,11000,85,8.0,tier1
+PESIT,Computer Science,Bangalore,3500,5000,10000,88,9.0,tier2
+PESIT,Electronics,Bangalore,5000,7000,13000,80,7.5,tier2
+PESIT,Mechanical,Bangalore,7500,11000,20000,68,5.8,tier2
+NIE Mysuru,Computer Science,Mysuru,4500,6500,12000,82,7.0,tier2
+NIE Mysuru,Electronics,Mysuru,6500,9000,16000,74,6.2,tier2
+NIE Mysuru,Civil,Mysuru,8000,12000,20000,65,5.0,tier2
+SJCE Mysuru,Computer Science,Mysuru,5000,7500,14000,80,6.8,tier2
+SJCE Mysuru,Mechanical,Mysuru,9000,13000,22000,62,4.5,tier2
+SJCE Mysuru,Civil,Mysuru,11000,16000,26000,55,4.0,tier2
+KLE Tech Hubli,Computer Science,Hubli,6000,9000,16000,75,6.0,tier2
+KLE Tech Hubli,Electronics,Hubli,8000,12000,19000,68,5.5,tier2
+KLE Tech Hubli,Mechanical,Hubli,11000,16000,24000,58,4.8,tier2
+Dayananda Sagar College,Computer Science,Bangalore,7000,10000,18000,72,6.5,tier2
+Dayananda Sagar College,Information Science,Bangalore,8500,12000,20000,70,6.0,tier2
+Dayananda Sagar College,Electronics,Bangalore,10000,14000,23000,65,5.5,tier2
+REVA University,Computer Science,Bangalore,9000,13000,22000,68,5.5,tier2
+REVA University,Electronics,Bangalore,12000,17000,28000,60,4.8,tier2
+Global Academy of Technology,Computer Science,Bangalore,10000,15000,25000,65,5.0,tier3
+Global Academy of Technology,Mechanical,Bangalore,15000,22000,35000,50,3.8,tier3
+East West Institute,Computer Science,Bangalore,12000,18000,28000,58,4.5,tier3
+East West Institute,Electronics,Bangalore,16000,23000,32000,52,4.0,tier3
+AIT Chikkamagaluru,Computer Science,Chikkamagaluru,15000,22000,35000,50,3.8,tier3
+AIT Chikkamagaluru,Mechanical,Chikkamagaluru,20000,28000,42000,40,3.2,tier3
+VTU affiliated College 1,Civil,Belagavi,18000,26000,40000,55,4.2,tier3
+VTU affiliated College 2,Chemical,Mangaluru,22000,32000,45000,45,3.5,tier3

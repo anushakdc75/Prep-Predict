@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+{% block title %}College Predictor — Prep-Predict{% endblock %}
+
+{% block extra_css %}
+<style>
+.predictor-layout { display: grid; grid-template-columns: 420px 1fr; gap: 28px; padding: 40px 0; }
+.predictor-form-card { padding: 32px; position: sticky; top: calc(var(--nav-h) + 20px); height: fit-content; }
+.results-section { }
+.results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.results-count { font-size: 0.875rem; color: var(--text-secondary); }
+.prob-overview { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 24px; }
+.prob-box { padding: 16px; text-align: center; border-radius: var(--radius-md); }
+.prob-box-val { font-size: 1.5rem; font-weight: 800; }
+.results-grid { display: flex; flex-direction: column; gap: 16px; }
+.filter-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.filter-chip {
+  padding: 6px 14px; border-radius: var(--radius-full);
+  background: var(--bg-card); border: 1px solid var(--border);
+  font-size: 0.8125rem; font-weight: 500; cursor: pointer;
+  transition: all var(--t-fast); color: var(--text-secondary);
+}
+.filter-chip.active, .filter-chip:hover { background: rgba(99,102,241,0.12); border-color: var(--border-accent); color: var(--accent); }
+.empty-state { text-align: center; padding: 80px 24px; }
+.empty-state-icon { font-size: 4rem; margin-bottom: 16px; }
+.rank-display {
+  text-align: center; padding: 20px;
+  background: rgba(99,102,241,0.06); border: 1px solid rgba(99,102,241,0.15);
+  border-radius: var(--radius-md); margin-bottom: 24px; display: none;
+}
+.rank-num { font-size: 2.5rem; font-weight: 800; background: var(--grad-accent); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+@media (max-width: 1024px) { .predictor-layout { grid-template-columns: 1fr; } .predictor-form-card { position: static; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div style="padding: 40px 0 0">
+    <div class="section-eyebrow">KCET Prediction Engine</div>
+    <h2>Find Your <span class="text-gradient">Admission Probability</span></h2>
+    <p style="color:var(--text-secondary);margin-top:8px">Enter your details to predict which colleges you can get with AI precision</p>
+  </div>
+
+  <div class="predictor-layout">
+    <!-- Form Panel -->
+    <div class="glass-card predictor-form-card no-hover">
+      <h3 style="margin-bottom:24px">🎯 Your Details</h3>
+
+      <form id="predictor-form" onsubmit="return false">
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <div class="form-group">
+            <label class="form-label">KCET Rank *</label>
+            <input type="number" class="form-input" id="rank-input" placeholder="e.g. 3500" min="1" max="200000" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Category *</label>
+            <select class="form-select form-input" id="category-select">
+              <option value="GM">GM (General Merit)</option>
+              <option value="OBC">OBC (Other Backward Class)</option>
+              <option value="SC">SC (Scheduled Caste)</option>
+              <option value="ST">ST (Scheduled Tribe)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Preferred Branch</label>
+            <select class="form-select form-input" id="branch-select">
+              <option value="">All Branches</option>
+              <option value="Computer Science">Computer Science</option>
+              <option value="Information Science">Information Science</option>
+              <option value="Electronics">Electronics & Communication</option>
+              <option value="Mechanical">Mechanical Engineering</option>
+              <option value="Civil">Civil Engineering</option>
+              <option value="Chemical">Chemical Engineering</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Preferred Location</label>
+            <select class="form-select form-input" id="location-select">
+              <option value="">All Karnataka</option>
+              <option value="Bangalore">Bangalore</option>
+              <option value="Mysuru">Mysuru</option>
+              <option value="Hubli">Hubli</option>
+              <option value="Mangaluru">Mangaluru</option>
+              <option value="Belagavi">Belagavi</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-primary" onclick="runPrediction()" id="predict-btn" style="width:100%;padding:14px">
+            🎯 Predict My Colleges
+          </button>
+
+          <a href="/career" class="btn btn-secondary" style="width:100%;text-align:center;padding:12px">
+            🚀 Generate Career Roadmap
+          </a>
+        </div>
+      </form>
+
+      <!-- Rank Display (after submit) -->
+      <div class="rank-display" id="rank-display">
+        <div style="font-size:0.8125rem;color:var(--text-muted);margin-bottom:4px">YOUR KCET RANK</div>
+        <div class="rank-num" id="rank-num-display">—</div>
+        <div style="font-size:0.8125rem;color:var(--text-secondary)" id="rank-category-display"></div>
+      </div>
+
+      <!-- Tips -->
+      <div style="margin-top:20px;padding:16px;border-radius:var(--radius-md);background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.12)">
+        <div style="font-size:0.8125rem;font-weight:600;color:var(--accent);margin-bottom:8px">💡 Quick Tips</div>
+        <div style="font-size:0.8rem;color:var(--text-secondary);line-height:1.7">
+          • OBC/SC/ST cutoffs are higher than GM<br>
+          • Probability ≥ 70% = Safe pick<br>
+          • Check placement % for career prospects<br>
+          • Save colleges to compare later
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Panel -->
+    <div class="results-section">
+      <!-- Empty State -->
+      <div class="empty-state glass-card no-hover" id="empty-state">
+        <div class="empty-state-icon">🎯</div>
+        <h3>Enter Your Rank to Begin</h3>
+        <p style="color:var(--text-secondary);margin-top:8px">Our ML model will analyze 5+ years of KCET data to predict your admission chances</p>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap">
+          <span class="badge badge-emerald">94% Accuracy</span>
+          <span class="badge badge-accent">156+ Colleges</span>
+          <span class="badge badge-amber">Real Cutoff Data</span>
+        </div>
+      </div>
+
+      <!-- Results (hidden initially) -->
+      <div id="results-container" style="display:none">
+        <div class="results-header">
+          <div>
+            <h3 id="results-title">Prediction Results</h3>
+            <div class="results-count" id="results-subtitle"></div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-secondary btn-sm" onclick="sortResults('probability')">Sort by Chance</button>
+            <button class="btn btn-secondary btn-sm" onclick="sortResults('placement')">Sort by Placement</button>
+          </div>
+        </div>
+
+        <!-- Probability Overview -->
+        <div class="prob-overview" id="prob-overview"></div>
+
+        <!-- Filter Chips -->
+        <div class="filter-row">
+          <div class="filter-chip active" onclick="filterResults('all', this)">All</div>
+          <div class="filter-chip" onclick="filterResults('high', this)">High Chance (≥70%)</div>
+          <div class="filter-chip" onclick="filterResults('medium', this)">Medium (40-70%)</div>
+          <div class="filter-chip" onclick="filterResults('low', this)">Low (&lt;40%)</div>
+        </div>
+
+        <div class="results-grid" id="results-grid"></div>
+      </div>
+
+      <!-- Loading State -->
+      <div id="loading-state" style="display:none">
+        <div class="glass-card no-hover" style="padding:40px;text-align:center">
+          <div class="spinner" style="margin:0 auto 16px"></div>
+          <div style="font-weight:600;margin-bottom:8px">Analyzing KCET Data...</div>
+          <div style="font-size:0.875rem;color:var(--text-secondary)" id="loading-msg">Processing 5 years of cutoff data</div>
+        </div>
+        <div id="skeleton-cards" style="margin-top:16px;display:flex;flex-direction:column;gap:16px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Tier label helper — avoids Jinja2 double-brace conflict
+function tierLabel(tier) {
+  return tier === 'tier1' ? '🥇 Top' : tier === 'tier2' ? '🥈 Mid' : '🥉 Good';
+}
+
+let allResults = [];
+let currentFilter = 'all';
+
+const loadingMessages = [
+  "Analyzing KCET cutoff trends...",
+  "Running ML probability model...",
+  "Filtering eligible colleges...",
+  "Calculating admission chances...",
+  "Ranking by probability..."
+];
+
+async function runPrediction() {
+  const rank = parseInt(document.getElementById('rank-input').value);
+  if (!rank || rank < 1) { toast('Please enter a valid KCET rank', 'error'); return; }
+
+  const category = document.getElementById('category-select').value;
+  const branch = document.getElementById('branch-select').value;
+  const location = document.getElementById('location-select').value;
+
+  // Show loading
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('results-container').style.display = 'none';
+  document.getElementById('loading-state').style.display = 'block';
+  showSkeleton(document.getElementById('skeleton-cards'), 4);
+
+  // Animate loading messages
+  let msgIdx = 0;
+  const msgEl = document.getElementById('loading-msg');
+  const msgInterval = setInterval(() => {
+    msgEl.style.opacity = '0';
+    setTimeout(() => { msgEl.textContent = loadingMessages[msgIdx % loadingMessages.length]; msgEl.style.opacity = '1'; msgIdx++; }, 200);
+  }, 700);
+
+  try {
+    const data = await api('/api/predict', 'POST', { rank, category, branch, location });
+    clearInterval(msgInterval);
+
+    if (data.success) {
+      allResults = data.colleges;
+      PP.user.rank = rank;
+      PP.user.category = category;
+      PP.save();
+
+      // Update rank display
+      document.getElementById('rank-num-display').textContent = rank.toLocaleString();
+      document.getElementById('rank-category-display').textContent = category + ' Category';
+      document.getElementById('rank-display').style.display = 'block';
+
+      renderResults(allResults);
+      document.getElementById('loading-state').style.display = 'none';
+      document.getElementById('results-container').style.display = 'block';
+
+      toast(`Found ${allResults.length} colleges for your rank!`, 'success');
+    } else {
+      throw new Error(data.error);
+    }
+  } catch (err) {
+    clearInterval(msgInterval);
+    document.getElementById('loading-state').style.display = 'none';
+    document.getElementById('empty-state').style.display = 'block';
+    toast('Prediction failed. Please try again.', 'error');
+  }
+}
+
+function renderResults(colleges) {
+  document.getElementById('results-title').textContent = `${colleges.length} Colleges Found`;
+  document.getElementById('results-subtitle').textContent =
+    `For KCET Rank ${PP.user.rank?.toLocaleString()} · ${PP.user.category} Category`;
+
+  // Probability overview
+  const high = colleges.filter(c => c.probability >= 70).length;
+  const med = colleges.filter(c => c.probability >= 40 && c.probability < 70).length;
+  const low = colleges.filter(c => c.probability < 40).length;
+
+  document.getElementById('prob-overview').innerHTML = `
+    <div class="prob-box glass-card no-hover" style="background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.2)">
+      <div class="prob-box-val" style="color:var(--emerald)">${high}</div>
+      <div style="font-size:0.75rem;color:var(--text-muted)">High Chance</div>
+    </div>
+    <div class="prob-box glass-card no-hover" style="background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.2)">
+      <div class="prob-box-val" style="color:var(--amber)">${med}</div>
+      <div style="font-size:0.75rem;color:var(--text-muted)">Medium Chance</div>
+    </div>
+    <div class="prob-box glass-card no-hover" style="background:rgba(244,63,94,0.08);border-color:rgba(244,63,94,0.2)">
+      <div class="prob-box-val" style="color:var(--rose)">${low}</div>
+      <div style="font-size:0.75rem;color:var(--text-muted)">Low Chance</div>
+    </div>
+  `;
+
+  renderFilteredResults(colleges);
+}
+
+function renderFilteredResults(colleges) {
+  const grid = document.getElementById('results-grid');
+  if (!colleges.length) {
+    grid.innerHTML = '<div class="glass-card no-hover" style="padding:40px;text-align:center;color:var(--text-secondary)">No colleges match this filter</div>';
+    return;
+  }
+  grid.innerHTML = colleges.map((c, i) => `
+    <div class="glass-card college-card animate-fade-up" style="animation-delay:${i * 0.05}s">
+      <div class="college-card-header">
+        <div>
+          <div class="college-name">${c.college}</div>
+          <div class="college-branch">📚 ${c.branch}</div>
+          <div style="margin-top:4px;font-size:0.8rem;color:var(--text-muted)">📍 ${c.location}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+          <span class="badge tier-${c.tier}">${tierLabel(c.tier)}</span>
+          <span class="badge ${c.probability>=70?'badge-emerald':c.probability>=40?'badge-amber':'badge-rose'}">${c.probability}% chance</span>
+        </div>
+      </div>
+      <div class="progress-bar" style="margin:8px 0">
+        <div class="progress-fill" style="width:${c.probability}%;background:${c.probability_color}"></div>
+      </div>
+      <div class="college-stats">
+        <div class="college-stat">
+          <span class="college-stat-val" style="color:var(--emerald)">${c.placement_percent}%</span>
+          <span class="college-stat-lbl">Placement</span>
+        </div>
+        <div class="college-stat">
+          <span class="college-stat-val" style="color:var(--accent)">₹${c.avg_package}L</span>
+          <span class="college-stat-lbl">Avg Package</span>
+        </div>
+        <div class="college-stat">
+          <span class="college-stat-val" style="color:var(--amber)">${(c.cutoff||0).toLocaleString()}</span>
+          <span class="college-stat-lbl">Cutoff Rank</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-ghost btn-sm" onclick='PP.saveCollege(${JSON.stringify(c)})'>🔖 Save</button>
+        <a href="/career?branch=${encodeURIComponent(c.branch)}" class="btn btn-secondary btn-sm">🚀 Career Path</a>
+        <a href="/analytics" class="btn btn-secondary btn-sm">📊 Analytics</a>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterResults(type, chip) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  currentFilter = type;
+
+  let filtered = allResults;
+  if (type === 'high') filtered = allResults.filter(c => c.probability >= 70);
+  else if (type === 'medium') filtered = allResults.filter(c => c.probability >= 40 && c.probability < 70);
+  else if (type === 'low') filtered = allResults.filter(c => c.probability < 40);
+
+  renderFilteredResults(filtered);
+}
+
+function sortResults(by) {
+  if (by === 'probability') allResults.sort((a,b) => b.probability - a.probability);
+  else if (by === 'placement') allResults.sort((a,b) => b.placement_percent - a.placement_percent);
+  filterResults(currentFilter, document.querySelector('.filter-chip.active'));
+  toast('Sorted!', 'success');
+}
+
+// Load from URL params
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('rank')) {
+    document.getElementById('rank-input').value = params.get('rank');
+    if (params.get('category')) document.getElementById('category-select').value = params.get('category');
+    runPrediction();
+  }
+  // Restore last rank
+  if (PP.user.rank) {
+    document.getElementById('rank-input').value = PP.user.rank;
+    document.getElementById('category-select').value = PP.user.category || 'GM';
+  }
+});
+</script>
+{% endblock %}

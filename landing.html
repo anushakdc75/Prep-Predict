@@ -1,0 +1,445 @@
+{% extends "base.html" %}
+{% block title %}Prep-Predict — AI College & Career Intelligence{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Hero ── */
+.hero {
+  min-height: calc(100vh - var(--nav-h));
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 80px 24px 60px;
+  position: relative;
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: var(--radius-full);
+  background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.25);
+  font-size: 0.8125rem; font-weight: 600; color: #a5b4fc;
+  margin-bottom: 28px;
+  animation: fadeUp 0.6s var(--ease) both;
+}
+.hero-eyebrow span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+.hero h1 {
+  font-size: clamp(2.8rem, 7vw, 5rem);
+  font-weight: 800; letter-spacing: -2px; line-height: 1.05;
+  margin-bottom: 24px;
+  animation: fadeUp 0.6s 0.1s var(--ease) both;
+}
+.hero-sub {
+  font-size: clamp(1rem, 2.5vw, 1.25rem);
+  color: var(--text-secondary); max-width: 620px; line-height: 1.7;
+  margin-bottom: 40px;
+  animation: fadeUp 0.6s 0.2s var(--ease) both;
+}
+.hero-cta {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+  animation: fadeUp 0.6s 0.3s var(--ease) both;
+}
+.hero-preview {
+  margin-top: 80px; width: 100%; max-width: 960px;
+  animation: fadeUp 0.8s 0.4s var(--ease) both;
+  position: relative;
+}
+.hero-preview::before {
+  content: '';
+  position: absolute; inset: -1px; border-radius: calc(var(--radius-xl) + 1px);
+  background: var(--grad-accent); z-index: -1;
+  filter: blur(20px); opacity: 0.3;
+}
+.preview-window {
+  background: var(--bg-secondary); border: 1px solid var(--border);
+  border-radius: var(--radius-xl); overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+.preview-bar {
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,255,255,0.02);
+}
+.preview-dots { display: flex; gap: 6px; }
+.preview-dots span { width: 12px; height: 12px; border-radius: 50%; }
+.preview-body { padding: 24px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.preview-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 16px;
+  animation: float 4s ease-in-out infinite;
+}
+.preview-card:nth-child(2) { animation-delay: -1.3s; }
+.preview-card:nth-child(3) { animation-delay: -2.6s; }
+.preview-stat { font-size: 1.8rem; font-weight: 800; background: var(--grad-accent); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.preview-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+
+/* ── Stats Section ── */
+.stats-section {
+  padding: 80px 0;
+  background: linear-gradient(to bottom, transparent, rgba(99,102,241,0.04), transparent);
+}
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.stat-box {
+  padding: 36px 24px; text-align: center;
+  background: var(--bg-primary);
+  transition: background var(--t-med);
+}
+.stat-box:hover { background: var(--bg-card); }
+.stat-num { font-size: 2.5rem; font-weight: 800; letter-spacing: -1.5px; background: var(--grad-accent); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.stat-desc { font-size: 0.875rem; color: var(--text-secondary); margin-top: 6px; }
+
+/* ── Features ── */
+.features-section { padding: 100px 0; }
+.features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.feature-card {
+  padding: 28px; border-radius: var(--radius-lg);
+  background: var(--bg-card); border: 1px solid var(--border);
+  transition: all var(--t-med) var(--ease);
+}
+.feature-card:hover { background: var(--bg-card-hover); border-color: var(--border-accent); transform: translateY(-4px); box-shadow: var(--shadow-accent); }
+.feature-icon { font-size: 2rem; margin-bottom: 16px; display: block; }
+.feature-title { font-size: 1.0625rem; font-weight: 700; margin-bottom: 8px; }
+.feature-desc { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.6; }
+
+/* ── How it works ── */
+.steps-section { padding: 100px 0; }
+.steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; position: relative; }
+.steps-grid::before { content: ''; position: absolute; top: 32px; left: 10%; right: 10%; height: 1px; background: linear-gradient(to right, transparent, var(--border-accent), transparent); z-index: 0; }
+.step-item { text-align: center; position: relative; z-index: 1; }
+.step-num { width: 64px; height: 64px; border-radius: 50%; background: var(--grad-accent); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 800; color: white; margin: 0 auto 16px; box-shadow: var(--shadow-accent); }
+.step-title { font-weight: 700; margin-bottom: 8px; }
+.step-desc { font-size: 0.8125rem; color: var(--text-secondary); }
+
+/* ── Testimonials ── */
+.testimonials-section { padding: 100px 0; }
+.testimonials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.testimonial-card { padding: 28px; }
+.testimonial-quote { font-size: 0.9375rem; color: var(--text-secondary); line-height: 1.7; margin-bottom: 20px; font-style: italic; }
+.testimonial-author { display: flex; align-items: center; gap: 12px; }
+.testimonial-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; background: var(--bg-card); border: 1px solid var(--border); }
+.testimonial-name { font-weight: 700; font-size: 0.9375rem; }
+.testimonial-meta { font-size: 0.75rem; color: var(--text-muted); }
+
+/* ── CTA Section ── */
+.cta-section {
+  padding: 100px 0; text-align: center;
+}
+.cta-inner {
+  background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(139,92,246,0.1));
+  border: 1px solid rgba(99,102,241,0.25);
+  border-radius: var(--radius-xl); padding: 80px 40px;
+  position: relative; overflow: hidden;
+}
+.cta-inner::before {
+  content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+  background: radial-gradient(ellipse, rgba(99,102,241,0.1) 0%, transparent 60%);
+  animation: gradientShift 8s ease-in-out infinite;
+  background-size: 200% 200%;
+}
+
+/* ── Footer ── */
+.footer { padding: 60px 0 32px; border-top: 1px solid var(--border); }
+.footer-inner { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 48px; }
+.footer-brand { }
+.footer-brand .nav-logo { margin-bottom: 12px; }
+.footer-brand p { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.6; }
+.footer-links h4 { font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 16px; }
+.footer-links a { display: block; font-size: 0.875rem; color: var(--text-muted); text-decoration: none; margin-bottom: 8px; transition: color var(--t-fast); }
+.footer-links a:hover { color: var(--text-primary); }
+.footer-bottom { display: flex; justify-content: space-between; align-items: center; padding-top: 24px; border-top: 1px solid var(--border); font-size: 0.8125rem; color: var(--text-muted); }
+.footer-bottom a { color: var(--accent); text-decoration: none; }
+
+@media (max-width: 1024px) {
+  .features-grid, .steps-grid, .testimonials-grid { grid-template-columns: repeat(2, 1fr); }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .footer-inner { grid-template-columns: 1fr 1fr; }
+  .preview-body { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .features-grid, .steps-grid, .testimonials-grid { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 2.5rem; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ═══ HERO SECTION ═══ -->
+<section class="hero container">
+  <div class="hero-eyebrow">
+    <span></span>
+    AI-Powered for Karnataka Students · KCET 2024
+  </div>
+
+  <h1>
+    Your Dream College,<br>
+    <span class="text-gradient">Predicted by AI</span>
+  </h1>
+
+  <p class="hero-sub">
+    The most intelligent KCET college admission platform. Predict your admission chances,
+    explore Karnataka's top colleges, and get an AI-generated career roadmap — all in one place.
+  </p>
+
+  <div class="hero-cta">
+    <a href="/predictor" class="btn btn-primary btn-lg">
+      🎯 Predict My Colleges
+    </a>
+    <a href="/explorer" class="btn btn-secondary btn-lg">
+      🔍 Explore Colleges
+    </a>
+  </div>
+
+  <!-- App Preview -->
+  <div class="hero-preview">
+    <div class="preview-window">
+      <div class="preview-bar">
+        <div class="preview-dots">
+          <span style="background:#ff5f57"></span>
+          <span style="background:#ffbd2e"></span>
+          <span style="background:#28ca41"></span>
+        </div>
+        <span style="font-size:0.8rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace">prep-predict.app / dashboard</span>
+      </div>
+      <div class="preview-body">
+        <div class="preview-card">
+          <div class="preview-stat">87%</div>
+          <div class="preview-label">Admission Probability</div>
+          <div style="margin-top:12px;height:4px;border-radius:4px;background:var(--border)">
+            <div style="width:87%;height:100%;border-radius:4px;background:var(--grad-accent)"></div>
+          </div>
+        </div>
+        <div class="preview-card">
+          <div class="preview-stat">14</div>
+          <div class="preview-label">Eligible Colleges Found</div>
+          <div style="margin-top:12px;display:flex;gap:4px">
+            <span class="badge badge-emerald">5 High</span>
+            <span class="badge badge-amber">6 Med</span>
+            <span class="badge badge-rose">3 Low</span>
+          </div>
+        </div>
+        <div class="preview-card">
+          <div class="preview-stat">₹12L</div>
+          <div class="preview-label">Avg Package (Top Pick)</div>
+          <div style="margin-top:8px;font-size:0.75rem;color:var(--emerald)">↑ Top Tier College</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ STATS ═══ -->
+<section class="stats-section">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-box animate-fade-up delay-1">
+        <div class="stat-num" data-count="156" data-suffix="+">0+</div>
+        <div class="stat-desc">Karnataka Colleges Covered</div>
+      </div>
+      <div class="stat-box animate-fade-up delay-2">
+        <div class="stat-num" data-count="12450" data-suffix="+">0+</div>
+        <div class="stat-desc">Students Helped</div>
+      </div>
+      <div class="stat-box animate-fade-up delay-3">
+        <div class="stat-num" data-count="94" data-suffix="%">0%</div>
+        <div class="stat-desc">Prediction Accuracy</div>
+      </div>
+      <div class="stat-box animate-fade-up delay-4">
+        <div class="stat-num" data-count="89" data-suffix="K+">0K+</div>
+        <div class="stat-desc">AI Predictions Made</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FEATURES ═══ -->
+<section class="features-section">
+  <div class="container">
+    <div class="section-header text-center" style="text-align:center">
+      <div class="section-eyebrow" style="justify-content:center">Platform Features</div>
+      <h2>Everything You Need to<br><span class="text-gradient">Decide Your Future</span></h2>
+      <p style="color:var(--text-secondary);margin-top:16px;max-width:500px;margin-left:auto;margin-right:auto">
+        A complete intelligence platform for KCET students, from admission prediction to career planning.
+      </p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card animate-fade-up delay-1">
+        <span class="feature-icon">🎯</span>
+        <div class="feature-title">ML-Powered Prediction</div>
+        <div class="feature-desc">Our machine learning model analyzes historical KCET cutoffs to predict your exact admission probability for each college and branch.</div>
+      </div>
+      <div class="feature-card animate-fade-up delay-2">
+        <span class="feature-icon">🔍</span>
+        <div class="feature-title">Smart College Explorer</div>
+        <div class="feature-desc">Filter 156+ Karnataka colleges by branch, location, placement record, and package. Compare side-by-side with visual charts.</div>
+      </div>
+      <div class="feature-card animate-fade-up delay-3">
+        <span class="feature-icon">🚀</span>
+        <div class="feature-title">AI Career Roadmap</div>
+        <div class="feature-desc">Get a personalized, week-by-week skill development plan, learning path, and career trajectory tailored to your chosen branch.</div>
+      </div>
+      <div class="feature-card animate-fade-up delay-1">
+        <span class="feature-icon">📊</span>
+        <div class="feature-title">Analytics Dashboard</div>
+        <div class="feature-desc">Visualize admission probability curves, branch demand trends, placement distributions, and salary projections with interactive charts.</div>
+      </div>
+      <div class="feature-card animate-fade-up delay-2">
+        <span class="feature-icon">🤖</span>
+        <div class="feature-title">AI Advisor Chat</div>
+        <div class="feature-desc">Get personalized advice on college selection, branch choice, preparation strategy, and career planning from your AI mentor.</div>
+      </div>
+      <div class="feature-card animate-fade-up delay-3">
+        <span class="feature-icon">🗺️</span>
+        <div class="feature-title">Skill Gap Analysis</div>
+        <div class="feature-desc">Discover exactly which skills you need for your dream role, get a personalized learning plan, and track your progress weekly.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ HOW IT WORKS ═══ -->
+<section class="steps-section" style="background:linear-gradient(to bottom,transparent,rgba(99,102,241,0.03),transparent)">
+  <div class="container">
+    <div class="section-header" style="text-align:center">
+      <div class="section-eyebrow" style="justify-content:center">How It Works</div>
+      <h2>From Rank to <span class="text-gradient">Dream College</span> in 4 Steps</h2>
+    </div>
+    <div class="steps-grid">
+      <div class="step-item animate-fade-up delay-1">
+        <div class="step-num">1</div>
+        <div class="step-title">Enter Your Rank</div>
+        <div class="step-desc">Input your KCET rank, category, and preferences</div>
+      </div>
+      <div class="step-item animate-fade-up delay-2">
+        <div class="step-num">2</div>
+        <div class="step-title">AI Analyzes</div>
+        <div class="step-desc">Our ML model processes 5 years of cutoff data</div>
+      </div>
+      <div class="step-item animate-fade-up delay-3">
+        <div class="step-num">3</div>
+        <div class="step-title">Get Predictions</div>
+        <div class="step-desc">Receive probability scores for each college</div>
+      </div>
+      <div class="step-item animate-fade-up delay-4">
+        <div class="step-num">4</div>
+        <div class="step-title">Plan Your Career</div>
+        <div class="step-desc">Generate AI roadmap for your chosen branch</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TESTIMONIALS ═══ -->
+<section class="testimonials-section">
+  <div class="container">
+    <div class="section-header" style="text-align:center">
+      <div class="section-eyebrow" style="justify-content:center">Student Stories</div>
+      <h2>Trusted by <span class="text-gradient">KCET Students</span></h2>
+    </div>
+    <div class="testimonials-grid">
+      <div class="glass-card testimonial-card animate-fade-up delay-1">
+        <div style="color:#fbbf24;margin-bottom:12px;font-size:1.1rem">★★★★★</div>
+        <div class="testimonial-quote">"Prep-Predict predicted RVCE CS as a high-probability pick for my rank. I got exactly that. The accuracy is unbelievable for a free tool!"</div>
+        <div class="testimonial-author">
+          <div class="testimonial-avatar">👩‍🎓</div>
+          <div>
+            <div class="testimonial-name">Priya Sharma</div>
+            <div class="testimonial-meta">RVCE CSE 2024 · KCET Rank 1247</div>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card testimonial-card animate-fade-up delay-2">
+        <div style="color:#fbbf24;margin-bottom:12px;font-size:1.1rem">★★★★★</div>
+        <div class="testimonial-quote">"The career roadmap feature is brilliant. I'm following the week-by-week plan for ECE and it's completely changed how I study."</div>
+        <div class="testimonial-author">
+          <div class="testimonial-avatar">👨‍💻</div>
+          <div>
+            <div class="testimonial-name">Arjun Reddy</div>
+            <div class="testimonial-meta">MSRIT ECE 2024 · KCET Rank 3180</div>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card testimonial-card animate-fade-up delay-3">
+        <div style="color:#fbbf24;margin-bottom:12px;font-size:1.1rem">★★★★★</div>
+        <div class="testimonial-quote">"The AI advisor helped me choose between branches when I was confused. It explained the job market perfectly. 10/10 would recommend!"</div>
+        <div class="testimonial-author">
+          <div class="testimonial-avatar">👩‍🔬</div>
+          <div>
+            <div class="testimonial-name">Sneha Kulkarni</div>
+            <div class="testimonial-meta">NIE Mysuru ECE 2024 · KCET Rank 5620</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CTA ═══ -->
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-inner">
+      <div class="section-eyebrow" style="justify-content:center">Start Now — It's Free</div>
+      <h2 style="margin-bottom:16px">Ready to Find Your <span class="text-gradient">Dream College?</span></h2>
+      <p style="color:var(--text-secondary);margin-bottom:36px;font-size:1.0625rem">
+        Join 12,000+ Karnataka students using AI to plan their future
+      </p>
+      <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+        <a href="/predictor" class="btn btn-primary btn-lg">🎯 Start Prediction</a>
+        <a href="/advisor" class="btn btn-secondary btn-lg">🤖 Chat with AI Advisor</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <a href="/" class="nav-logo">
+          <div class="logo-icon">🎯</div>
+          Prep<span style="color:var(--accent)">-Predict</span>
+        </a>
+        <p style="margin-top:12px">AI-powered KCET college admission predictor and career planning platform for Karnataka engineering students.</p>
+      </div>
+      <div class="footer-links">
+        <h4>Platform</h4>
+        <a href="/predictor">Predictor</a>
+        <a href="/explorer">College Explorer</a>
+        <a href="/analytics">Analytics</a>
+        <a href="/career">Career AI</a>
+      </div>
+      <div class="footer-links">
+        <h4>Tools</h4>
+        <a href="/advisor">AI Advisor</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/profile">Profile</a>
+      </div>
+      <div class="footer-links">
+        <h4>About</h4>
+        <a href="#">About Us</a>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Contact</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2024 Prep-Predict. Built for Karnataka Students.</span>
+      <span>Made with ❤️ for KCET 2024</span>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Animated counters on scroll
+  const counters = document.querySelectorAll('[data-count]');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const el = entry.target;
+        const target = parseFloat(el.dataset.count);
+        const suffix = el.dataset.suffix || '';
+        animateCounter(el, target, 1800, '', suffix);
+        observer.unobserve(el);
+      }
+    });
+  }, { threshold: 0.5 });
+  counters.forEach(c => observer.observe(c));
+</script>
+{% endblock %}

@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+{% block title %}Career Intelligence — Prep-Predict{% endblock %}
+
+{% block extra_css %}
+<style>
+.career-layout { display: grid; grid-template-columns: 360px 1fr; gap: 28px; padding: 40px 0; }
+.career-form-card { padding: 28px; position: sticky; top: calc(var(--nav-h) + 20px); height: fit-content; }
+.roadmap-card { padding: 28px; }
+.phase-card {
+  padding: 24px; border-radius: var(--radius-md);
+  background: var(--bg-card); border: 1px solid var(--border);
+  margin-bottom: 20px; transition: all var(--t-med);
+}
+.phase-card:hover { border-color: var(--border-accent); background: var(--bg-card-hover); }
+.phase-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.phase-num {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--grad-accent);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 1.1rem; color: white; flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(99,102,241,0.35);
+}
+.phase-title { font-weight: 700; font-size: 1rem; }
+.phase-subtitle { font-size: 0.8125rem; color: var(--text-secondary); }
+.skill-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: var(--radius-full);
+  font-size: 0.75rem; font-weight: 600;
+  background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.2);
+  color: #a5b4fc; margin: 3px;
+}
+.milestone-item { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; font-size: 0.875rem; }
+.milestone-check { width: 18px; height: 18px; border-radius: 50%; background: rgba(16,185,129,0.15); border: 1.5px solid #10b981; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #10b981; flex-shrink: 0; margin-top: 2px; }
+.roles-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.role-tag { padding: 6px 14px; border-radius: var(--radius-full); background: rgba(6,182,212,0.1); border: 1px solid rgba(6,182,212,0.2); font-size: 0.8125rem; color: #67e8f9; font-weight: 500; }
+.salary-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.salary-box { padding: 14px; text-align: center; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.salary-val { font-size: 1.1rem; font-weight: 800; color: var(--emerald); }
+.salary-lbl { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+.weekly-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 16px; }
+.week-day { padding: 10px 6px; border-radius: var(--radius-sm); background: var(--bg-card); border: 1px solid var(--border); font-size: 0.6875rem; text-align: center; }
+.week-day-name { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.week-task { color: var(--text-secondary); line-height: 1.4; }
+.empty-roadmap { text-align: center; padding: 80px 24px; }
+.roadmap-tabs { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+.tab-btn {
+  padding: 8px 16px; border-radius: var(--radius-sm);
+  border: none; cursor: pointer; font-family: 'Sora',sans-serif;
+  font-size: 0.875rem; font-weight: 500;
+  background: transparent; color: var(--text-secondary);
+  transition: all var(--t-fast);
+}
+.tab-btn.active { background: rgba(99,102,241,0.12); color: var(--accent); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+@media (max-width: 1024px) { .career-layout { grid-template-columns: 1fr; } .career-form-card { position: static; } .weekly-grid { grid-template-columns: repeat(4,1fr); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div style="padding: 40px 0 0">
+    <div class="section-eyebrow">AI Career Engine</div>
+    <h2>Your Personalized <span class="text-gradient">Career Roadmap</span></h2>
+    <p style="color:var(--text-secondary);margin-top:8px">AI-generated skill path, learning timeline, and career trajectory for your branch</p>
+  </div>
+
+  <div class="career-layout">
+    <!-- Form -->
+    <div class="glass-card career-form-card no-hover">
+      <h3 style="margin-bottom:24px">🚀 Generate Roadmap</h3>
+
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div class="form-group">
+          <label class="form-label">Engineering Branch *</label>
+          <select class="form-select form-input" id="career-branch">
+            <option value="Computer Science">Computer Science / IS</option>
+            <option value="Electronics">Electronics & Communication</option>
+            <option value="Mechanical">Mechanical Engineering</option>
+            <option value="Civil">Civil Engineering</option>
+            <option value="Chemical">Chemical Engineering</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">College Tier</label>
+          <select class="form-select form-input" id="college-tier">
+            <option value="tier1">Tier 1 (RVCE, BMS, MSRIT)</option>
+            <option value="tier2" selected>Tier 2 (NIE, SJCE, KLE)</option>
+            <option value="tier3">Tier 3 (Other colleges)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Target Role</label>
+          <select class="form-select form-input" id="target-role">
+            <option value="Software Engineer">Software Engineer</option>
+            <option value="Data Scientist">Data Scientist</option>
+            <option value="ML Engineer">ML Engineer</option>
+            <option value="Full Stack Developer">Full Stack Developer</option>
+            <option value="VLSI Engineer">VLSI Engineer</option>
+            <option value="Product Manager">Product Manager</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Current Skills (optional)</label>
+          <input type="text" class="form-input" id="current-skills" placeholder="e.g. Python, Java, DSA">
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">Comma-separated</div>
+        </div>
+
+        <button class="btn btn-primary" onclick="generateRoadmap()" style="width:100%;padding:14px">
+          🚀 Generate My Roadmap
+        </button>
+
+        <a href="/advisor?context=career" class="btn btn-ghost" style="width:100%;text-align:center;padding:12px">
+          🤖 Ask AI Advisor Instead
+        </a>
+      </div>
+
+      <!-- Salary Prediction Section -->
+      <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border)">
+        <h4 style="margin-bottom:14px;font-size:0.9rem">💰 Salary Predictor</h4>
+        <button class="btn btn-secondary btn-sm" onclick="predictSalary()" style="width:100%">View Salary Trajectory</button>
+        <div id="salary-mini" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+
+    <!-- Roadmap Output -->
+    <div>
+      <!-- Empty State -->
+      <div class="glass-card no-hover empty-roadmap" id="roadmap-empty">
+        <div style="font-size:4rem;margin-bottom:16px">🗺️</div>
+        <h3>Generate Your Career Roadmap</h3>
+        <p style="color:var(--text-secondary);margin-top:8px">Select your branch and let AI create a personalized 4-year learning plan with weekly schedules</p>
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+          <span class="badge badge-accent">Week-by-Week Plan</span>
+          <span class="badge badge-emerald">Skill Gap Analysis</span>
+          <span class="badge badge-amber">Salary Forecast</span>
+        </div>
+      </div>
+
+      <!-- Roadmap Output -->
+      <div id="roadmap-output" style="display:none">
+        <!-- Header -->
+        <div class="glass-card no-hover roadmap-card" id="roadmap-header" style="margin-bottom:20px"></div>
+
+        <!-- Tabs -->
+        <div class="roadmap-tabs">
+          <button class="tab-btn active" onclick="switchTab('phases', this)">📅 Learning Phases</button>
+          <button class="tab-btn" onclick="switchTab('weekly', this)">📆 Weekly Plan</button>
+          <button class="tab-btn" onclick="switchTab('skills', this)">🎯 Skill Analysis</button>
+          <button class="tab-btn" onclick="switchTab('careers', this)">💼 Career Paths</button>
+        </div>
+
+        <!-- Phases Tab -->
+        <div id="tab-phases" class="tab-panel active"></div>
+
+        <!-- Weekly Tab -->
+        <div id="tab-weekly" class="tab-panel">
+          <div class="glass-card no-hover roadmap-card">
+            <h3 style="margin-bottom:16px">📆 Recommended Weekly Study Plan</h3>
+            <div class="weekly-grid" id="weekly-grid"></div>
+          </div>
+        </div>
+
+        <!-- Skills Tab -->
+        <div id="tab-skills" class="tab-panel">
+          <div class="glass-card no-hover roadmap-card">
+            <h3 style="margin-bottom:16px">🎯 Skill Gap Analysis</h3>
+            <div id="skill-gap-content"></div>
+          </div>
+        </div>
+
+        <!-- Careers Tab -->
+        <div id="tab-careers" class="tab-panel">
+          <div class="glass-card no-hover roadmap-card" id="career-paths-content"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentRoadmap = null;
+
+async function generateRoadmap() {
+  const branch = document.getElementById('career-branch').value;
+  const tier = document.getElementById('college-tier').value;
+  const role = document.getElementById('target-role').value;
+  const skillsRaw = document.getElementById('current-skills').value;
+  const skills = skillsRaw ? skillsRaw.split(',').map(s => s.trim()) : [];
+
+  document.getElementById('roadmap-empty').style.display = 'none';
+  document.getElementById('roadmap-output').style.display = 'none';
+
+  // Show loading
+  document.getElementById('roadmap-empty').innerHTML = `
+    <div style="font-size:2.5rem;margin-bottom:16px">⚙️</div>
+    <div class="spinner" style="margin:0 auto 16px"></div>
+    <h3>Generating Your Roadmap...</h3>
+    <p style="color:var(--text-secondary)">AI is crafting your personalized ${branch} career path</p>
+  `;
+  document.getElementById('roadmap-empty').style.display = 'block';
+
+  try {
+    const [roadmapRes, skillRes] = await Promise.all([
+      api('/api/career-roadmap', 'POST', { branch, college_tier: tier, interests: [] }),
+      api('/api/skill-analysis', 'POST', { branch, target_role: role, current_skills: skills })
+    ]);
+
+    if (roadmapRes.success) {
+      currentRoadmap = roadmapRes.roadmap;
+      renderRoadmap(currentRoadmap, skillRes.analysis, role);
+      document.getElementById('roadmap-empty').style.display = 'none';
+      document.getElementById('roadmap-output').style.display = 'block';
+      toast('Roadmap generated! 🚀', 'success');
+    }
+  } catch (e) {
+    toast('Generation failed. Please try again.', 'error');
+    document.getElementById('roadmap-empty').style.display = 'block';
+  }
+}
+
+function renderRoadmap(roadmap, skillGap, targetRole) {
+  // Header
+  document.getElementById('roadmap-header').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px">
+      <div>
+        <div class="section-eyebrow">${roadmap.branch} Career Intelligence</div>
+        <h2>${roadmap.title}</h2>
+        <p style="color:var(--text-secondary);margin-top:8px;max-width:600px">${roadmap.tier_note || ''}</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+        <span class="badge badge-accent">🎯 Target: ${targetRole}</span>
+        <span class="badge badge-emerald">🏫 ${document.getElementById('college-tier').options[document.getElementById('college-tier').selectedIndex].text}</span>
+      </div>
+    </div>
+  `;
+
+  // Phases
+  document.getElementById('tab-phases').innerHTML = roadmap.phases.map(phase => `
+    <div class="phase-card animate-fade-up delay-${phase.phase}">
+      <div class="phase-header">
+        <div class="phase-num">${phase.phase}</div>
+        <div>
+          <div class="phase-title">${phase.title}</div>
+          <div class="phase-subtitle">Phase ${phase.phase} of ${roadmap.phases.length}</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px">
+        <div style="font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin-bottom:8px">KEY SKILLS</div>
+        <div>${phase.skills.map(s => `<span class="skill-tag">⚡ ${s}</span>`).join('')}</div>
+      </div>
+
+      <div style="margin-bottom:16px">
+        <div style="font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin-bottom:8px">MILESTONES</div>
+        ${phase.milestones.map(m => `
+          <div class="milestone-item">
+            <div class="milestone-check">✓</div>
+            <span>${m}</span>
+          </div>
+        `).join('')}
+      </div>
+
+      <div>
+        <div style="font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin-bottom:8px">RESOURCES</div>
+        <div>${phase.resources.map(r => `<span class="badge badge-cyan" style="margin:2px">📚 ${r}</span>`).join('')}</div>
+      </div>
+    </div>
+  `).join('');
+
+  // Weekly Plan
+  const weekly = roadmap.weekly_plan || [];
+  if (weekly.length) {
+    document.getElementById('weekly-grid').innerHTML = weekly.map(day => `
+      <div class="week-day">
+        <div class="week-day-name">${day.day.slice(0,3)}</div>
+        ${day.tasks.map(t => `<div class="week-task">${t}</div>`).join('<br>')}
+      </div>
+    `).join('');
+  } else {
+    document.getElementById('weekly-grid').innerHTML = '<p style="color:var(--text-muted);padding:20px;grid-column:1/-1">Weekly plan coming soon for this branch</p>';
+  }
+
+  // Skill Gap
+  if (skillGap) {
+    const readiness = skillGap.readiness_score;
+    document.getElementById('skill-gap-content').innerHTML = `
+      <div style="margin-bottom:24px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+          <span style="font-weight:600">Readiness Score</span>
+          <span style="color:${readiness >= 60 ? 'var(--emerald)' : 'var(--amber)'};font-weight:700">${readiness}%</span>
+        </div>
+        <div class="progress-bar" style="height:10px"><div class="progress-fill" style="width:${readiness}%"></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div>
+          <h4 style="color:var(--emerald);margin-bottom:12px">✅ Your Strengths</h4>
+          ${skillGap.strengths.length ? skillGap.strengths.map(s => `<div class="milestone-item"><div class="milestone-check">✓</div><span>${s}</span></div>`).join('') : '<p style="color:var(--text-muted);font-size:0.875rem">Add your current skills above</p>'}
+        </div>
+        <div>
+          <h4 style="color:var(--rose);margin-bottom:12px">📚 Skills to Develop</h4>
+          ${skillGap.gaps.map(s => `<div class="milestone-item"><div class="milestone-check" style="border-color:var(--rose);color:var(--rose)">!</div><span>${s}</span></div>`).join('')}
+        </div>
+      </div>
+      <div style="margin-top:16px;padding:16px;background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.15);border-radius:var(--radius-md)">
+        <strong>💡 Recommendation:</strong> ${skillGap.recommendation}
+      </div>
+    `;
+  }
+
+  // Career Paths
+  document.getElementById('career-paths-content').innerHTML = `
+    <h3 style="margin-bottom:20px">💼 Career Opportunities</h3>
+    <div class="roles-grid" style="margin-bottom:24px">
+      ${(roadmap.career_roles || []).map(r => `<span class="role-tag">🎯 ${r}</span>`).join('')}
+    </div>
+
+    <h4 style="margin-bottom:14px;color:var(--text-secondary)">💰 Salary Projection</h4>
+    <div class="salary-row">
+      <div class="salary-box">
+        <div class="salary-val">${roadmap.salary_range?.year1 || 'N/A'}</div>
+        <div class="salary-lbl">Year 1 (Fresher)</div>
+      </div>
+      <div class="salary-box">
+        <div class="salary-val">${roadmap.salary_range?.year5 || 'N/A'}</div>
+        <div class="salary-lbl">Year 5 (Mid-Level)</div>
+      </div>
+      <div class="salary-box">
+        <div class="salary-val">${roadmap.salary_range?.year10 || 'N/A'}</div>
+        <div class="salary-lbl">Year 10 (Senior)</div>
+      </div>
+    </div>
+
+    <h4 style="margin-bottom:14px;margin-top:24px;color:var(--text-secondary)">🏢 Top Hiring Companies</h4>
+    <div class="roles-grid">
+      ${(roadmap.top_companies || []).map(c => `<span class="badge badge-amber">🏢 ${c}</span>`).join('')}
+    </div>
+  `;
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(`tab-${tab}`).classList.add('active');
+}
+
+async function predictSalary() {
+  const branch = document.getElementById('career-branch').value;
+  const tier = document.getElementById('college-tier').value;
+  const res = await api('/api/salary-prediction', 'POST', { branch, college_tier: tier, years: 5 });
+  if (res.success) {
+    const d = res.prediction;
+    document.getElementById('salary-mini').style.display = 'block';
+    document.getElementById('salary-mini').innerHTML = `
+      <div style="font-size:0.8125rem;color:var(--text-secondary);margin-bottom:8px">Projected Growth (5 Years)</div>
+      ${d.trajectory.map(t => `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <span style="font-size:0.75rem;color:var(--text-muted)">Year ${t.year}</span>
+          <div style="flex:1;margin:0 8px;height:4px;border-radius:4px;background:var(--border)">
+            <div style="width:${(t.salary/d.peak_salary)*100}%;height:100%;background:var(--grad-accent);border-radius:4px"></div>
+          </div>
+          <span style="font-size:0.8125rem;font-weight:600;color:var(--emerald)">₹${t.salary}L</span>
+        </div>
+      `).join('')}
+    `;
+  }
+}
+
+// Auto-generate from URL
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('branch')) {
+    const branchSel = document.getElementById('career-branch');
+    for (let opt of branchSel.options) {
+      if (opt.value.toLowerCase().includes(params.get('branch').toLowerCase())) {
+        branchSel.value = opt.value; break;
+      }
+    }
+    generateRoadmap();
+  }
+});
+</script>
+{% endblock %}

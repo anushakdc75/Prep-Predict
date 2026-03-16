@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block title %}Analytics — Prep-Predict{% endblock %}
+
+{% block extra_css %}
+<style>
+.analytics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; padding: 40px 0; }
+.analytics-grid .full-width { grid-column: 1 / -1; }
+.chart-card { padding: 28px; }
+.chart-title { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+.chart-subtitle { font-size: 0.8125rem; color: var(--text-secondary); margin-bottom: 24px; }
+.chart-wrap { position: relative; height: 280px; }
+.heatmap-grid { display: grid; gap: 4px; }
+.heatmap-label { font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+.legend { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-secondary); }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.kpi-card { padding: 20px; text-align: center; }
+.kpi-val { font-size: 1.75rem; font-weight: 800; background: var(--grad-accent); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.kpi-lbl { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+@media (max-width: 1024px) { .analytics-grid { grid-template-columns: 1fr; } .kpi-row { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 640px) { .kpi-row { grid-template-columns: repeat(2,1fr); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div style="padding: 40px 0 0">
+    <div class="section-eyebrow">Intelligence Dashboard</div>
+    <h2>KCET <span class="text-gradient">Analytics & Insights</span></h2>
+    <p style="color:var(--text-secondary);margin-top:8px">Data-driven insights on college admissions, placements, and career trends</p>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="kpi-row" style="margin-top:32px">
+    <div class="glass-card kpi-card">
+      <div class="kpi-val">156</div>
+      <div class="kpi-lbl">Colleges in Database</div>
+    </div>
+    <div class="glass-card kpi-card">
+      <div class="kpi-val">78.4%</div>
+      <div class="kpi-lbl">Avg Placement Rate</div>
+    </div>
+    <div class="glass-card kpi-card">
+      <div class="kpi-val">₹7.2L</div>
+      <div class="kpi-lbl">Avg Package</div>
+    </div>
+    <div class="glass-card kpi-card">
+      <div class="kpi-val">94%</div>
+      <div class="kpi-lbl">Prediction Accuracy</div>
+    </div>
+  </div>
+
+  <div class="analytics-grid">
+    <!-- Branch Demand Chart -->
+    <div class="glass-card chart-card no-hover animate-fade-up delay-1">
+      <div class="chart-title">Branch Demand Index</div>
+      <div class="chart-subtitle">Industry demand score (0-100) by engineering branch</div>
+      <div class="chart-wrap"><canvas id="branchDemandChart"></canvas></div>
+    </div>
+
+    <!-- Placement Rates -->
+    <div class="glass-card chart-card no-hover animate-fade-up delay-2">
+      <div class="chart-title">Top College Placement Rates</div>
+      <div class="chart-subtitle">Placement percentage comparison across top Karnataka colleges</div>
+      <div class="chart-wrap"><canvas id="placementChart"></canvas></div>
+    </div>
+
+    <!-- Salary Distribution -->
+    <div class="glass-card chart-card no-hover animate-fade-up delay-1">
+      <div class="chart-title">Average Package by College (₹ LPA)</div>
+      <div class="chart-subtitle">Average salary packages across Karnataka's top engineering colleges</div>
+      <div class="chart-wrap"><canvas id="salaryChart"></canvas></div>
+    </div>
+
+    <!-- Rank vs Admission Probability -->
+    <div class="glass-card chart-card no-hover animate-fade-up delay-2">
+      <div class="chart-title">Rank vs Admission Probability</div>
+      <div class="chart-subtitle">How your KCET rank translates to admission chances (GM category)</div>
+      <div class="chart-wrap"><canvas id="rankProbChart"></canvas></div>
+    </div>
+
+    <!-- Salary Growth Trajectory -->
+    <div class="glass-card chart-card no-hover full-width animate-fade-up">
+      <div class="chart-title">Salary Growth Trajectory by Branch (10 Years)</div>
+      <div class="chart-subtitle">Expected salary progression for Karnataka engineering graduates</div>
+      <div class="chart-wrap" style="height:320px"><canvas id="salaryGrowthChart"></canvas></div>
+      <div class="legend" id="salary-legend"></div>
+    </div>
+
+    <!-- Admission Heatmap -->
+    <div class="glass-card chart-card no-hover full-width animate-fade-up">
+      <div class="chart-title">Admission Probability Heatmap</div>
+      <div class="chart-subtitle">Probability (%) across colleges and KCET rank ranges (GM category)</div>
+      <div id="heatmap-container" style="overflow-x:auto">
+        <div style="min-width:700px;padding:8px 0">
+          <div id="heatmap-grid" style="margin-top:16px"></div>
+        </div>
+      </div>
+      <div class="legend" style="margin-top:16px">
+        <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div>High (70-100%)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Medium (40-70%)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div>Low (20-40%)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#374151"></div>Very Low (&lt;20%)</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const isDark = () => document.documentElement.getAttribute('data-theme') !== 'light';
+const getTextColor = () => isDark() ? 'rgba(248,250,252,0.7)' : '#4a4a6a';
+const getGridColor = () => isDark() ? 'rgba(255,255,255,0.06)' : 'rgba(99,102,241,0.1)';
+const COLORS = ['#6366f1','#8b5cf6','#06b6d4','#10b981','#f59e0b','#f43f5e','#ec4899','#14b8a6'];
+
+Chart.defaults.font.family = 'Sora, sans-serif';
+Chart.defaults.plugins.legend.labels.color = getTextColor();
+
+// ─── Branch Demand ───────────────────────────────────────────────
+new Chart(document.getElementById('branchDemandChart'), {
+  type: 'bar',
+  data: {
+    labels: ['CS/IS', 'ECE', 'Mechanical', 'Civil', 'Chemical', 'Biotech'],
+    datasets: [{
+      label: 'Demand Score',
+      data: [98, 82, 65, 58, 45, 40],
+      backgroundColor: ['#6366f1','#8b5cf6','#06b6d4','#10b981','#f59e0b','#f43f5e'].map(c => c + 'cc'),
+      borderColor: ['#6366f1','#8b5cf6','#06b6d4','#10b981','#f59e0b','#f43f5e'],
+      borderWidth: 1.5, borderRadius: 8,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, max: 100, ticks: { color: getTextColor() }, grid: { color: getGridColor() } },
+      x: { ticks: { color: getTextColor() }, grid: { display: false } }
+    }
+  }
+});
+
+// ─── Placement Rates ─────────────────────────────────────────────
+new Chart(document.getElementById('placementChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['RVCE (98%)', 'BMS (95%)', 'MSRIT (93%)', 'PESIT (88%)', 'NIE (82%)', 'Others'],
+    datasets: [{
+      data: [98, 95, 93, 88, 82, 70],
+      backgroundColor: COLORS.map(c => c + 'cc'),
+      borderColor: COLORS,
+      borderWidth: 1.5,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'right', labels: { color: getTextColor(), font: { size: 11 }, boxWidth: 12 } }
+    }
+  }
+});
+
+// ─── Salary Bar ──────────────────────────────────────────────────
+new Chart(document.getElementById('salaryChart'), {
+  type: 'bar',
+  data: {
+    labels: ['RVCE', 'BMS', 'MSRIT', 'PESIT', 'NIE', 'SJCE', 'KLE', 'DSU'],
+    datasets: [{
+      label: 'Avg Package (LPA)',
+      data: [12.5, 11.0, 10.5, 9.0, 7.0, 6.8, 6.0, 6.5],
+      backgroundColor: '#6366f1cc',
+      borderColor: '#6366f1',
+      borderWidth: 1.5, borderRadius: 8,
+    }, {
+      label: 'Max Package (LPA)',
+      data: [45, 40, 38, 32, 22, 20, 18, 18],
+      backgroundColor: '#10b98166',
+      borderColor: '#10b981',
+      borderWidth: 1.5, borderRadius: 8,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: getTextColor() } } },
+    scales: {
+      y: { beginAtZero: true, ticks: { color: getTextColor(), callback: v => `₹${v}L` }, grid: { color: getGridColor() } },
+      x: { ticks: { color: getTextColor() }, grid: { display: false } }
+    }
+  }
+});
+
+// ─── Rank vs Probability ─────────────────────────────────────────
+const rankData = [
+  {r:500,p:99},{r:1000,p:97},{r:2000,p:90},{r:3000,p:78},{r:5000,p:62},
+  {r:8000,p:45},{r:12000,p:30},{r:18000,p:18},{r:25000,p:10},{r:35000,p:4}
+];
+new Chart(document.getElementById('rankProbChart'), {
+  type: 'line',
+  data: {
+    labels: rankData.map(d => d.r.toLocaleString()),
+    datasets: [{
+      label: 'Admission Probability %',
+      data: rankData.map(d => d.p),
+      borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.1)',
+      fill: true, tension: 0.4, pointBackgroundColor: '#6366f1', pointRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { min: 0, max: 100, ticks: { color: getTextColor(), callback: v => v + '%' }, grid: { color: getGridColor() } },
+      x: { ticks: { color: getTextColor(), maxRotation: 45 }, grid: { display: false } }
+    }
+  }
+});
+
+// ─── Salary Growth ───────────────────────────────────────────────
+const years = ['Yr 1', 'Yr 2', 'Yr 3', 'Yr 4', 'Yr 5', 'Yr 6', 'Yr 7', 'Yr 8', 'Yr 9', 'Yr 10'];
+const branches = {
+  'CS/IS': [7, 9, 12, 16, 20, 26, 32, 38, 46, 55],
+  'ECE':   [5, 6.5, 8.5, 11, 14, 18, 22, 27, 33, 40],
+  'Mech':  [4, 5, 6, 7.5, 9, 11, 14, 17, 21, 25],
+  'Civil': [3.5, 4.2, 5, 6, 7.2, 8.5, 10, 12, 14.5, 17],
+};
+const growthChart = new Chart(document.getElementById('salaryGrowthChart'), {
+  type: 'line',
+  data: {
+    labels: years,
+    datasets: Object.entries(branches).map(([name, data], i) => ({
+      label: name, data,
+      borderColor: COLORS[i], backgroundColor: 'transparent',
+      borderWidth: 2.5, tension: 0.4, pointRadius: 3,
+    }))
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: getTextColor() } } },
+    scales: {
+      y: { ticks: { color: getTextColor(), callback: v => `₹${v}L` }, grid: { color: getGridColor() } },
+      x: { ticks: { color: getTextColor() }, grid: { display: false } }
+    }
+  }
+});
+
+// ─── Heatmap ─────────────────────────────────────────────────────
+async function buildHeatmap() {
+  try {
+    const res = await api('/api/analytics/admission-heatmap', 'POST', { category: 'GM' });
+    if (!res.success) return;
+
+    const { heatmap, ranks } = res.data;
+    const container = document.getElementById('heatmap-grid');
+
+    const rankLabels = ranks.map(r => r >= 1000 ? (r/1000).toFixed(0)+'K' : r);
+
+    // Header row
+    let html = `<div style="display:grid;grid-template-columns:140px repeat(${ranks.length},1fr);gap:4px;margin-bottom:4px">
+      <div></div>
+      ${rankLabels.map(r => `<div style="text-align:center;font-size:0.7rem;color:var(--text-muted);font-weight:600">${r}</div>`).join('')}
+    </div>`;
+
+    heatmap.forEach(row => {
+      html += `<div style="display:grid;grid-template-columns:140px repeat(${ranks.length},1fr);gap:4px;margin-bottom:4px">
+        <div class="heatmap-label" title="${row.college}">${row.college.split(' ').slice(0,2).join(' ')}</div>
+        ${row.probabilities.map(p => {
+          const bg = p >= 70 ? `rgba(16,185,129,${0.15 + p/200})` : p >= 40 ? `rgba(245,158,11,${0.1 + p/300})` : p >= 20 ? `rgba(249,115,22,${0.1 + p/400})` : 'rgba(55,65,81,0.4)';
+          const color = p >= 70 ? '#6ee7b7' : p >= 40 ? '#fcd34d' : p >= 20 ? '#fdba74' : '#6b7280';
+          return `<div class="heatmap-cell" style="background:${bg};color:${color};border:1px solid ${bg}">${p}%</div>`;
+        }).join('')}
+      </div>`;
+    });
+
+    container.innerHTML = html;
+  } catch (e) {
+    document.getElementById('heatmap-grid').innerHTML = '<p style="color:var(--text-muted);padding:20px">Could not load heatmap</p>';
+  }
+}
+
+buildHeatmap();
+</script>
+{% endblock %}

@@ -1,0 +1,443 @@
+{% extends "base.html" %}
+{% block title %}College Explorer — Prep-Predict{% endblock %}
+
+{% block extra_css %}
+<style>
+.explorer-layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; padding: 40px 0; }
+.filter-panel { position: sticky; top: calc(var(--nav-h) + 20px); height: fit-content; padding: 24px; }
+.filter-section { margin-bottom: 22px; padding-bottom: 22px; border-bottom: 1px solid var(--border); }
+.filter-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.filter-title { font-size: 0.8125rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+.filter-option {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer;
+  font-size: 0.875rem; color: var(--text-secondary);
+  transition: all var(--t-fast); user-select: none;
+}
+.filter-option:hover { background: var(--bg-card); color: var(--text-primary); }
+.filter-option input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; }
+.filter-option.checked { color: var(--accent); }
+
+.explorer-main { }
+.search-bar-wrapper {
+  display: flex; gap: 10px; margin-bottom: 20px;
+}
+.search-bar { flex: 1; }
+.sort-select { width: 180px; }
+
+.results-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.results-info-count { font-size: 0.875rem; color: var(--text-secondary); }
+
+.view-toggle { display: flex; gap: 4px; }
+.view-btn {
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg-card); cursor: pointer; color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center; font-size: 14px;
+  transition: all var(--t-fast);
+}
+.view-btn.active, .view-btn:hover { background: rgba(99,102,241,0.12); border-color: var(--border-accent); color: var(--accent); }
+
+.colleges-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+.colleges-grid.list-view { grid-template-columns: 1fr; }
+
+.college-explorer-card { padding: 22px; cursor: default; }
+.cer-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+.cer-title { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+.cer-branch { font-size: 0.8125rem; color: var(--text-secondary); }
+.cer-location { font-size: 0.75rem; color: var(--text-muted); margin-top: 3px; }
+.cer-stats { display: flex; gap: 16px; margin: 12px 0; }
+.cer-stat-val { font-size: 1rem; font-weight: 700; }
+.cer-stat-lbl { font-size: 0.6875rem; color: var(--text-muted); }
+.cer-footer { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.placement-bar { height: 4px; border-radius: 4px; background: var(--border); margin-top: 8px; overflow: hidden; }
+.placement-fill { height: 100%; border-radius: 4px; background: var(--grad-accent); }
+
+.tier-filter-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.tier-chip {
+  padding: 5px 12px; border-radius: var(--radius-full);
+  font-size: 0.75rem; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg-card);
+  color: var(--text-secondary); transition: all var(--t-fast);
+}
+.tier-chip.active { background: rgba(99,102,241,0.12); border-color: var(--border-accent); color: var(--accent); }
+
+.compare-bar {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--bg-secondary); border: 1px solid var(--border-accent);
+  border-radius: var(--radius-xl); padding: 14px 24px;
+  display: flex; align-items: center; gap: 16px;
+  box-shadow: var(--shadow-lg), var(--shadow-accent);
+  z-index: 100; backdrop-filter: blur(20px);
+  animation: fadeUp 0.4s var(--ease) both;
+}
+.compare-badges { display: flex; gap: 8px; }
+.compare-badge {
+  padding: 5px 12px; border-radius: var(--radius-full);
+  background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.3);
+  font-size: 0.75rem; font-weight: 600; color: #a5b4fc;
+}
+
+.loading-overlay { display: flex; flex-direction: column; gap: 16px; }
+
+@media (max-width: 1100px) { .explorer-layout { grid-template-columns: 1fr; } .filter-panel { position: static; } .colleges-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div style="padding: 40px 0 0">
+    <div class="section-eyebrow">Smart College Search</div>
+    <h2>Explore <span class="text-gradient">156+ Karnataka Colleges</span></h2>
+    <p style="color:var(--text-secondary);margin-top:8px">Filter, compare, and discover colleges by branch, placement, location, and more</p>
+  </div>
+
+  <div class="explorer-layout">
+    <!-- Filter Panel -->
+    <div class="glass-card filter-panel no-hover">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <h3 style="font-size:1rem">Filters</h3>
+        <button class="btn btn-ghost btn-sm" onclick="clearFilters()">Clear All</button>
+      </div>
+
+      <div class="filter-section">
+        <div class="filter-title">Branch</div>
+        <label class="filter-option"><input type="checkbox" value="Computer Science" onchange="applyFilters()"> Computer Science</label>
+        <label class="filter-option"><input type="checkbox" value="Information Science" onchange="applyFilters()"> Information Science</label>
+        <label class="filter-option"><input type="checkbox" value="Electronics" onchange="applyFilters()"> Electronics & Comm</label>
+        <label class="filter-option"><input type="checkbox" value="Mechanical" onchange="applyFilters()"> Mechanical</label>
+        <label class="filter-option"><input type="checkbox" value="Civil" onchange="applyFilters()"> Civil</label>
+      </div>
+
+      <div class="filter-section">
+        <div class="filter-title">Location</div>
+        <label class="filter-option"><input type="checkbox" value="Bangalore" onchange="applyFilters()"> Bangalore</label>
+        <label class="filter-option"><input type="checkbox" value="Mysuru" onchange="applyFilters()"> Mysuru</label>
+        <label class="filter-option"><input type="checkbox" value="Hubli" onchange="applyFilters()"> Hubli</label>
+        <label class="filter-option"><input type="checkbox" value="Mangaluru" onchange="applyFilters()"> Mangaluru</label>
+        <label class="filter-option"><input type="checkbox" value="Belagavi" onchange="applyFilters()"> Belagavi</label>
+      </div>
+
+      <div class="filter-section">
+        <div class="filter-title">Minimum Placement %</div>
+        <div style="padding:0 4px">
+          <input type="range" id="placement-range" min="0" max="100" value="0" oninput="updatePlacementRange(this)" style="width:100%;accent-color:var(--accent)">
+          <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--text-muted);margin-top:4px">
+            <span>0%</span>
+            <span id="placement-val" style="color:var(--accent);font-weight:600">Any</span>
+            <span>100%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <div class="filter-title">College Tier</div>
+        <label class="filter-option"><input type="checkbox" value="tier1" onchange="applyFilters()"> 🥇 Tier 1 (Top)</label>
+        <label class="filter-option"><input type="checkbox" value="tier2" onchange="applyFilters()"> 🥈 Tier 2 (Mid)</label>
+        <label class="filter-option"><input type="checkbox" value="tier3" onchange="applyFilters()"> 🥉 Tier 3</label>
+      </div>
+
+      <!-- Your rank filter -->
+      <div class="filter-section">
+        <div class="filter-title">Filter by Your Rank</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <input type="number" class="form-input" id="rank-filter" placeholder="Your KCET rank" style="font-size:0.875rem" value="${PP ? PP.user.rank || '' : ''}">
+          <select class="form-select form-input" id="cat-filter" style="font-size:0.875rem">
+            <option value="">All Categories</option>
+            <option value="GM">GM</option>
+            <option value="OBC">OBC</option>
+            <option value="SC">SC</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="applyFilters()">Apply</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- College Listing -->
+    <div class="explorer-main">
+      <!-- Search + Sort -->
+      <div class="search-bar-wrapper">
+        <input type="text" class="form-input search-bar" id="search-input"
+          placeholder="🔍  Search colleges by name, branch, location..."
+          oninput="debounceSearch()">
+        <select class="form-select form-input sort-select" id="sort-select" onchange="applyFilters()">
+          <option value="rank">Sort: Best Rank</option>
+          <option value="placement">Sort: Placement %</option>
+          <option value="package">Sort: Package</option>
+        </select>
+      </div>
+
+      <!-- Tier chips -->
+      <div class="tier-filter-chips">
+        <div class="tier-chip active" onclick="toggleTierQuick('all', this)">All</div>
+        <div class="tier-chip" onclick="toggleTierQuick('tier1', this)">🥇 Tier 1</div>
+        <div class="tier-chip" onclick="toggleTierQuick('tier2', this)">🥈 Tier 2</div>
+        <div class="tier-chip" onclick="toggleTierQuick('tier3', this)">🥉 Tier 3</div>
+      </div>
+
+      <!-- Results header -->
+      <div class="results-info">
+        <div class="results-info-count" id="results-count">Loading colleges...</div>
+        <div class="view-toggle">
+          <button class="view-btn active" onclick="setView('grid', this)" title="Grid view">⊞</button>
+          <button class="view-btn" onclick="setView('list', this)" title="List view">☰</button>
+        </div>
+      </div>
+
+      <!-- College grid -->
+      <div class="colleges-grid" id="colleges-grid">
+        <div class="loading-overlay" style="grid-column:1/-1" id="loading-skeleton"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Compare Bar -->
+<div class="compare-bar" id="compare-bar" style="display:none">
+  <span style="font-size:0.875rem;font-weight:600">Comparing:</span>
+  <div class="compare-badges" id="compare-badges"></div>
+  <button class="btn btn-primary btn-sm" onclick="openCompare()">Compare →</button>
+  <button class="btn btn-secondary btn-sm" onclick="clearCompare()">Clear</button>
+</div>
+
+<!-- Compare Modal -->
+<div id="compare-modal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:24px">
+  <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-xl);padding:32px;max-width:900px;width:100%;max-height:90vh;overflow-y:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+      <h3>College Comparison</h3>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('compare-modal').style.display='none'">✕ Close</button>
+    </div>
+    <div id="compare-content"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Tier label helper — avoids Jinja2 double-brace conflict
+function tierLabel(tier) {
+  return tier === 'tier1' ? '🥇 T1' : tier === 'tier2' ? '🥈 T2' : '🥉 T3';
+}
+
+let allColleges = [];
+let compareList = [];
+let currentView = 'grid';
+let searchTimeout = null;
+let quickTierFilter = 'all';
+
+async function loadColleges() {
+  showSkeleton(document.getElementById('loading-skeleton'), 6);
+  try {
+    const sort = document.getElementById('sort-select').value;
+    const data = await api(`/api/colleges?sort_by=${sort}`);
+    if (data.success) {
+      allColleges = data.colleges;
+      applyFilters();
+    }
+  } catch (e) {
+    document.getElementById('loading-skeleton').innerHTML = '<p style="color:var(--text-muted);padding:20px">Failed to load colleges. Please refresh.</p>';
+  }
+}
+
+function applyFilters() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  const sortBy = document.getElementById('sort-select').value;
+  const minPlacement = parseInt(document.getElementById('placement-range').value) || 0;
+  const rankFilter = parseInt(document.getElementById('rank-filter').value) || 0;
+  const catFilter = document.getElementById('cat-filter').value;
+
+  const checkedBranches = [...document.querySelectorAll('.filter-option input[value]:checked')]
+    .filter(el => ['Computer Science','Information Science','Electronics','Mechanical','Civil'].includes(el.value))
+    .map(el => el.value);
+
+  const checkedLocations = [...document.querySelectorAll('.filter-option input[value]:checked')]
+    .filter(el => ['Bangalore','Mysuru','Hubli','Mangaluru','Belagavi'].includes(el.value))
+    .map(el => el.value);
+
+  const checkedTiers = [...document.querySelectorAll('.filter-option input[value]:checked')]
+    .filter(el => ['tier1','tier2','tier3'].includes(el.value))
+    .map(el => el.value);
+
+  let filtered = allColleges.filter(c => {
+    if (search && !c.college.toLowerCase().includes(search) && !c.branch.toLowerCase().includes(search) && !c.location.toLowerCase().includes(search)) return false;
+    if (checkedBranches.length && !checkedBranches.some(b => c.branch.includes(b))) return false;
+    if (checkedLocations.length && !checkedLocations.includes(c.location)) return false;
+    if (checkedTiers.length && !checkedTiers.includes(c.tier)) return false;
+    if (c.placement_percent < minPlacement) return false;
+    if (quickTierFilter !== 'all' && c.tier !== quickTierFilter) return false;
+    return true;
+  });
+
+  // Sort
+  if (sortBy === 'placement') filtered.sort((a,b) => b.placement_percent - a.placement_percent);
+  else if (sortBy === 'package') filtered.sort((a,b) => b.avg_package - a.avg_package);
+  else filtered.sort((a,b) => a.cutoff_gm - b.cutoff_gm);
+
+  document.getElementById('results-count').textContent = `${filtered.length} colleges found`;
+  renderColleges(filtered);
+}
+
+function renderColleges(colleges) {
+  const grid = document.getElementById('colleges-grid');
+  grid.className = `colleges-grid ${currentView === 'list' ? 'list-view' : ''}`;
+
+  if (!colleges.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--text-muted)"><div style="font-size:2.5rem;margin-bottom:12px">🔍</div><p>No colleges match your filters. Try adjusting them.</p></div>';
+    return;
+  }
+
+  grid.innerHTML = colleges.map((c, i) => `
+    <div class="glass-card college-explorer-card animate-fade-up" style="animation-delay:${Math.min(i*0.04, 0.5)}s">
+      <div class="cer-header">
+        <div>
+          <div class="cer-title">${c.college}</div>
+          <div class="cer-branch">📚 ${c.branch}</div>
+          <div class="cer-location">📍 ${c.location}</div>
+        </div>
+        <span class="badge tier-${c.tier}">${tierLabel(c.tier)}</span>
+      </div>
+
+      <div class="placement-bar">
+        <div class="placement-fill" style="width:${c.placement_percent}%"></div>
+      </div>
+
+      <div class="cer-stats">
+        <div>
+          <div class="cer-stat-val" style="color:var(--emerald)">${c.placement_percent}%</div>
+          <div class="cer-stat-lbl">Placement</div>
+        </div>
+        <div>
+          <div class="cer-stat-val" style="color:var(--accent)">₹${c.avg_package}L</div>
+          <div class="cer-stat-lbl">Avg Pkg</div>
+        </div>
+        <div>
+          <div class="cer-stat-val" style="color:var(--amber)">${(c.cutoff_gm||0).toLocaleString()}</div>
+          <div class="cer-stat-lbl">GM Cutoff</div>
+        </div>
+      </div>
+
+      <div class="cer-footer">
+        <button class="btn btn-ghost btn-sm" onclick="addToCompare(${JSON.stringify(c).replace(/"/g,'&quot;')})">⚖️ Compare</button>
+        <button class="btn btn-secondary btn-sm" onclick="PP.saveCollege(${JSON.stringify(c).replace(/"/g,'&quot;')})">🔖 Save</button>
+        <a href="/predictor?rank=${PP.user.rank||''}&branch=${encodeURIComponent(c.branch)}" class="btn btn-secondary btn-sm">🎯 Check Chance</a>
+      </div>
+    </div>
+  `).join('');
+}
+
+function debounceSearch() {
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(applyFilters, 300);
+}
+
+function updatePlacementRange(el) {
+  const v = parseInt(el.value);
+  document.getElementById('placement-val').textContent = v > 0 ? `≥${v}%` : 'Any';
+  applyFilters();
+}
+
+function toggleTierQuick(tier, chip) {
+  document.querySelectorAll('.tier-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  quickTierFilter = tier;
+  applyFilters();
+}
+
+function setView(view, btn) {
+  currentView = view;
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function clearFilters() {
+  document.querySelectorAll('.filter-option input[type=checkbox]').forEach(el => el.checked = false);
+  document.getElementById('placement-range').value = 0;
+  document.getElementById('placement-val').textContent = 'Any';
+  document.getElementById('rank-filter').value = '';
+  document.getElementById('cat-filter').value = '';
+  document.getElementById('search-input').value = '';
+  quickTierFilter = 'all';
+  document.querySelectorAll('.tier-chip').forEach(c => c.classList.remove('active'));
+  document.querySelector('.tier-chip').classList.add('active');
+  applyFilters();
+  toast('Filters cleared', 'info');
+}
+
+// Compare feature
+function addToCompare(college) {
+  if (compareList.length >= 3) { toast('Max 3 colleges to compare', 'warning'); return; }
+  const key = `${college.college}-${college.branch}`;
+  if (compareList.find(c => `${c.college}-${c.branch}` === key)) { toast('Already added', 'info'); return; }
+  compareList.push(college);
+  updateCompareBar();
+  toast(`Added ${college.college} to compare`, 'success');
+}
+
+function updateCompareBar() {
+  const bar = document.getElementById('compare-bar');
+  if (!compareList.length) { bar.style.display = 'none'; return; }
+  bar.style.display = 'flex';
+  document.getElementById('compare-badges').innerHTML = compareList.map(c =>
+    `<span class="compare-badge">${c.college.split(' ').slice(0,2).join(' ')}</span>`
+  ).join('');
+}
+
+function clearCompare() {
+  compareList = [];
+  updateCompareBar();
+}
+
+function openCompare() {
+  if (compareList.length < 2) { toast('Add at least 2 colleges to compare', 'warning'); return; }
+  const metrics = [
+    { key: 'placement_percent', label: 'Placement %', suffix: '%', color: 'var(--emerald)' },
+    { key: 'avg_package', label: 'Avg Package', prefix: '₹', suffix: 'L', color: 'var(--accent)' },
+    { key: 'cutoff_gm', label: 'GM Cutoff', suffix: '', color: 'var(--amber)' },
+  ];
+
+  const tiers = { tier1: '🥇 Tier 1', tier2: '🥈 Tier 2', tier3: '🥉 Tier 3' };
+  const best = {
+    placement_percent: Math.max(...compareList.map(c => c.placement_percent)),
+    avg_package: Math.max(...compareList.map(c => c.avg_package)),
+    cutoff_gm: Math.min(...compareList.map(c => c.cutoff_gm || 99999)),
+  };
+
+  let html = `<div style="display:grid;grid-template-columns:180px ${compareList.map(()=>'1fr').join(' ')};gap:16px">
+    <div></div>
+    ${compareList.map(c => `
+      <div style="text-align:center;padding:16px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md)">
+        <div style="font-weight:700;font-size:0.9375rem">${c.college}</div>
+        <div style="font-size:0.8125rem;color:var(--text-secondary)">${c.branch}</div>
+        <div style="margin-top:6px"><span class="badge tier-${c.tier}">${tiers[c.tier]||c.tier}</span></div>
+      </div>
+    `).join('')}
+  `;
+
+  metrics.forEach(m => {
+    html += `<div style="display:contents">
+      <div style="display:flex;align-items:center;font-size:0.875rem;font-weight:600;color:var(--text-secondary)">${m.label}</div>
+      ${compareList.map(c => {
+        const val = c[m.key] || 0;
+        const isBest = m.key === 'cutoff_gm' ? val === best[m.key] : val === best[m.key];
+        return `<div style="text-align:center;padding:14px;background:var(--bg-card);border:1px solid ${isBest ? 'rgba(16,185,129,0.3)' : 'var(--border)'};border-radius:var(--radius-md)">
+          <div style="font-size:1.25rem;font-weight:800;color:${isBest ? 'var(--emerald)' : m.color}">${m.prefix||''}${val}${m.suffix}</div>
+          ${isBest ? '<div style="font-size:0.7rem;color:var(--emerald);margin-top:4px">✓ Best</div>' : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  });
+
+  html += '</div>';
+
+  document.getElementById('compare-content').innerHTML = html;
+  const modal = document.getElementById('compare-modal');
+  modal.style.display = 'flex';
+}
+
+// Load on init
+document.getElementById('rank-filter').value = PP.user.rank || '';
+document.getElementById('cat-filter').value = PP.user.category || '';
+loadColleges();
+</script>
+{% endblock %}

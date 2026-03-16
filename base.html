@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Prep-Predict — AI College & Career Platform{% endblock %}</title>
+  <meta name="description" content="AI-powered KCET college admission predictor and career roadmap platform for Karnataka students">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Design System -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+
+  <!-- Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+  {% block extra_css %}{% endblock %}
+
+  <style>
+    /* ── Mobile Nav ── */
+    .mobile-nav-btn {
+      display: none; padding: 8px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 8px; cursor: pointer; color: var(--text-primary); font-size: 18px;
+    }
+    .mobile-menu {
+      display: none; position: fixed; top: var(--nav-h); left: 0; right: 0; z-index: 999;
+      background: var(--bg-secondary); border-bottom: 1px solid var(--border);
+      padding: 16px; flex-direction: column; gap: 4px;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a {
+      padding: 12px 16px; border-radius: 8px;
+      color: var(--text-secondary); text-decoration: none; font-size: 0.9375rem; font-weight: 500;
+      transition: all 0.15s;
+    }
+    .mobile-menu a:hover { background: var(--bg-card); color: var(--text-primary); }
+    @media (max-width: 768px) {
+      .mobile-nav-btn { display: flex; align-items: center; justify-content: center; }
+      .nav-links { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Animated Background -->
+  <div class="bg-mesh">
+    <div class="bg-mesh-accent"></div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="nav" id="main-nav">
+    <div class="nav-inner">
+      <a href="/" class="nav-logo">
+        <div class="logo-icon">🎯</div>
+        Prep<span>-Predict</span>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="/">Home</a></li>
+        <li><a href="/dashboard">Dashboard</a></li>
+        <li><a href="/predictor">Predictor</a></li>
+        <li><a href="/explorer">Explorer</a></li>
+        <li><a href="/analytics">Analytics</a></li>
+        <li><a href="/career">Career AI</a></li>
+        <li><a href="/advisor">AI Advisor</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button class="nav-theme-btn" id="theme-toggle" data-theme-toggle title="Toggle theme">☀️</button>
+        <a href="/predictor" class="btn btn-primary btn-sm" style="display:none" id="nav-cta">Get Started</a>
+        <button class="mobile-nav-btn" id="mobile-menu-btn">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu -->
+  <div class="mobile-menu" id="mobile-menu">
+    <a href="/">🏠 Home</a>
+    <a href="/dashboard">📊 Dashboard</a>
+    <a href="/predictor">🎯 Predictor</a>
+    <a href="/explorer">🔍 Explorer</a>
+    <a href="/analytics">📈 Analytics</a>
+    <a href="/career">🚀 Career AI</a>
+    <a href="/advisor">🤖 AI Advisor</a>
+    <a href="/profile">👤 Profile</a>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <!-- Page Content -->
+  <div class="page-container page-enter">
+    {% block content %}{% endblock %}
+  </div>
+
+  <!-- Core JS -->
+  <script src="{{ url_for('static', filename='js/core.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+
+  <script>
+    // Show nav CTA on non-landing pages
+    if (window.location.pathname !== '/') {
+      document.getElementById('nav-cta').style.display = 'flex';
+    }
+  </script>
+</body>
+</html>
